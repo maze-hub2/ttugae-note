@@ -219,7 +219,7 @@ dl.info dt{color:var(--muted)}dl.info dd{margin:0;white-space:pre-wrap;word-brea
 .wchips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 14px}
 .wchips .chip{padding:9px 14px;font-size:15px;background:#f5f1fa}
 .wchips .chip.on{background:var(--accent);color:#fff}
-.wchips.sm{margin:8px 0 14px}.wchips.sm .chip{padding:6px 12px;font-size:14px}
+.wchips.sm{margin:8px 0 14px}.wchips.qpick{margin:2px 0 8px}.wchips.sm .chip{padding:6px 12px;font-size:14px}
 #nsb .lbl{margin-bottom:6px}
 #nsb input + .lbl{margin-top:16px}
 .rowl{display:flex;justify-content:space-between;align-items:center}
@@ -560,7 +560,7 @@ mark{background:#ffe08a;color:inherit;border-radius:4px;padding:0 2px}
 <script>
 try { if (localStorage.getItem('knitpub-basefont') === 'jua') document.documentElement.style.setProperty('--font', `'Jua', -apple-system, "Apple SD Gothic Neo", sans-serif`); } catch (e) {}
 'use strict';
-const VERSION = '1.0.9';
+const VERSION = '1.1.0';
 const MAKER = '@wool_bong';
 const CONTACT = ''; // 연락받을 주소를 적으면 앱 정보에 보여요 (예: 메일 주소나 구글 폼 링크). 비워 두면 안 보여요.
 const NOTICE = `<ul class="nlist2">
@@ -826,13 +826,27 @@ function toast(m, alert) {
   const t = $('#toast'); t.textContent = m; t.classList.toggle('alert', !!alert); t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), alert ? 3500 : 2200);
 }
+// 시트를 여는 동안 뒤 화면을 그 자리에 붙잡아 둬요. (아이폰 키보드가 뒤 화면을 밀어 올려 스크롤이 튀는 걸 막아요)
+let sheetLockY = null;
+const curScrollY = () => sheetLockY ?? window.scrollY;
+function lockScroll() {
+  if (sheetLockY !== null) return;
+  sheetLockY = window.scrollY;
+  Object.assign(document.body.style, { position: 'fixed', top: -sheetLockY + 'px', left: '0', right: '0', width: '100%' });
+}
+function unlockScroll() {
+  if (sheetLockY === null) return;
+  const y = sheetLockY; sheetLockY = null;
+  Object.assign(document.body.style, { position: '', top: '', left: '', right: '', width: '' });
+  window.scrollTo(0, y);
+}
 function openSheet(html, onBg) {
-  const sh = $('#sheet');
+  const sh = $('#sheet'); lockScroll();
   sh.innerHTML = `<div class="bg"></div><div class="panel">${html}</div>`;
   sh.classList.add('on');
   $('.bg', sh).onclick = () => { closeSheet(); onBg && onBg(); };
 }
-function closeSheet() { const sh = $('#sheet'); sh.classList.remove('on'); sh.innerHTML = ''; }
+function closeSheet() { const sh = $('#sheet'); if (document.activeElement && sh.contains(document.activeElement)) document.activeElement.blur(); sh.classList.remove('on'); sh.innerHTML = ''; unlockScroll(); }
 function formSheet(title, fields, values = {}, opts = {}) {
   return new Promise(resolve => {
     const body = fields.map(f => {
@@ -843,6 +857,7 @@ function formSheet(title, fields, values = {}, opts = {}) {
       else if (f.type === 'textarea') inp = `<textarea name="${f.k}" rows="4" placeholder="${esc(f.placeholder || '')}">${esc(v)}</textarea>`;
       else if (f.type === 'file') inp = `<input type="file" name="${f.k}" accept="${f.accept || ''}">`;
       else inp = `<input name="${f.k}" type="${f.type === 'number' ? 'text' : (f.type || 'text')}" ${f.type === 'number' ? 'inputmode="decimal"' : ''} value="${esc(v)}" placeholder="${esc(f.placeholder || '')}">`;
+      if (f.chips) inp = `<div class="wchips sm qpick">${f.chips.map(c => `<button type="button" class="chip ${c === v ? 'on' : ''}" data-qk="${f.k}" data-qv="${esc(c)}">${esc(c)}</button>`).join('')}</div>` + inp;
       return `<label class="fld"><span>${esc(f.label)}</span>${inp}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</label>`;
     }).join('');
     openSheet(`<h3>${esc(title)}</h3>${opts.desc ? `<p class="muted small" style="margin-top:-4px">${esc(opts.desc)}</p>` : ''}<form id="sf">${body}<div class="sbtns">${opts.del ? '<button type="button" class="danger-t" id="sdel">삭제</button>' : ''}<span style="flex:1"></span><button type="button" class="btn ghost" id="scancel">취소</button><button class="btn" type="submit">${opts.ok || '저장'}</button></div></form>`, () => resolve(null));
@@ -861,6 +876,11 @@ function formSheet(title, fields, values = {}, opts = {}) {
       done({ values: out });
     };
     $('#scancel').onclick = () => done(null);
+    $$('#sheet [data-qk]').forEach(b => b.onclick = () => {
+      const el = $(`#sf [name="${b.dataset.qk}"]`); el.value = b.dataset.qv;
+      $$(`#sheet [data-qk="${b.dataset.qk}"]`).forEach(x => x.classList.toggle('on', x === b));
+    });
+    $$('#sheet .qpick + input').forEach(el => el.oninput = () => $$(`#sheet [data-qk="${el.name}"]`).forEach(x => x.classList.toggle('on', x.dataset.qv === el.value)));
     if (opts.del) $('#sdel').onclick = () => { if (confirm(opts.delMsg || '삭제할까요?')) done('delete'); };
   });
 }
@@ -872,7 +892,19 @@ function choose(title, options, o = {}) {
 }
 
 /* ---------- 사진: 정사각형으로 맞추기 (끌어서 옮기기 · 두 손가락/막대로 확대) ---------- */
-// 저장은 가로세로 최대 1440px JPEG로 — 폰 화면에서는 화질 차이가 안 보이면서 용량은 크게 줄어요
+// 저장은 가로세로 최대 1080px JPEG로 — 폰 화면에서는 화질 차이가 거의 안 보이면서 용량은 크게 줄어요.
+// 털실처럼 결이 많은 사진은 JPEG가 커지기 쉬워서, 한 장이 약 300KB를 넘으면 조금 더 압축해요.
+const PHOTO_MAX = 1080, PHOTO_KB = 300;
+async function encodePhoto(c) {
+  let b = null;
+  for (const q of [0.82, 0.74, 0.66]) { b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (!b || b.size <= PHOTO_KB * 1024) break; }
+  if (b && b.size > PHOTO_KB * 1024 * 1.3 && c.width > 840) {
+    const k = 840 / Math.max(c.width, c.height), d = document.createElement('canvas');
+    d.width = Math.round(c.width * k); d.height = Math.round(c.height * k); d.getContext('2d').drawImage(c, 0, 0, d.width, d.height);
+    b = await new Promise(r => d.toBlob(r, 'image/jpeg', 0.78));
+  }
+  return b;
+}
 function cropSquare(file, step) {
   return new Promise(async res => {
     const url = URL.createObjectURL(file);
@@ -913,10 +945,10 @@ function cropSquare(file, step) {
     const done = v => { ov.remove(); URL.revokeObjectURL(url); res(v); };
     ov.querySelector('[data-a="x"]').onclick = () => done(null);
     ov.querySelector('[data-a="ok"]').onclick = async () => {
-      const g = geo(), sc = base * z, sx = -g.tx / sc, sy = -g.ty / sc, sw = B / sc, out = Math.min(1440, Math.round(sw));
+      const g = geo(), sc = base * z, sx = -g.tx / sc, sy = -g.ty / sc, sw = B / sc, out = Math.min(PHOTO_MAX, Math.round(sw));
       const c = document.createElement('canvas'); c.width = c.height = out;
       c.getContext('2d').drawImage(img, sx, sy, sw, sw, 0, 0, out, out);
-      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+      const b = await encodePhoto(c);
       done(b ? new File([b], (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : null);
     };
   });
@@ -1028,7 +1060,11 @@ async function render() {
     app.innerHTML = `<div class="card">문제가 생겼어요: ${esc(e.message)}</div>`;
   }
 }
-async function rerender() { const y = window.scrollY; await render(); window.scrollTo(0, y); }
+async function rerender() {
+  const y = curScrollY(); app.style.minHeight = app.offsetHeight + 'px';
+  await render(); window.scrollTo(0, y);
+  requestAnimationFrame(() => { window.scrollTo(0, y); setTimeout(() => { app.style.minHeight = ''; }, 400); });
+}
 window.addEventListener('hashchange', () => render().then(() => window.scrollTo(0, 0)));
 
 
@@ -1372,6 +1408,20 @@ async function computeRecap(Y) {
   for (const p of active) for (const id of p.needleIds || []) { const o = nu[id] = nu[id] || { n: 0, ms: 0 }; o.n++; o.ms += perP[p.id] || 0; }
   const nTop = Object.entries(nu).filter(([id]) => ns.some(n => n.id === id && n.cat !== '케이블')).sort((a, b) => b[1].n - a[1].n || b[1].ms - a[1].ms)[0];
   const topNeedle = nTop ? { label: shortNeedle(ns.find(n => n.id === nTop[0])), ...nTop[1] } : null;
+  // 올해 쓴 실 길이 · 프로젝트별 실값 (프로젝트에 적은 볼 수 × 실 재고의 1볼 길이·무게·금액)
+  let yarnM = 0, yarnG = 0, yarnBalls = 0, missM = false; const cost = [];
+  for (const p of active) {
+    let c = 0, b = 0, priced = false;
+    for (const u of p.yarnUses || []) {
+      const y = ys.find(x => x.id === u.yarnId), n = +u.balls || 0; if (!y || !n) continue;
+      yarnBalls += n; b += n;
+      if (+y.meters > 0) yarnM += n * y.meters; else missM = true;
+      if (+y.grams > 0) yarnG += n * y.grams;
+      if (+y.price > 0) { c += n * y.price; priced = true; }
+    }
+    if (priced) cost.push({ name: p.name, won: Math.round(c), balls: Math.round(b * 10) / 10 });
+  }
+  cost.sort((a, b) => b.won - a.won);
   // 가장 비싸게 산 실: 올해 들였거나 올해 프로젝트에 쓴 실 가운데 1볼 금액이 가장 높은 실
   const usedIds = new Set(Object.keys(yu));
   const pricey = ys.filter(y => +y.price > 0 && ((y.createdAt && new Date(y.createdAt).getFullYear() === Y) || usedIds.has(y.id))).sort((a, b) => b.price - a.price)[0];
@@ -1383,6 +1433,8 @@ async function computeRecap(Y) {
     topProject, topYarn, topNeedle, longest, shortest,
     priciest: pricey ? { label: shortYarn(pricey), price: +pricey.price, shop: pricey.shop || '' } : null,
     newYarns: ys.filter(y => y.createdAt && new Date(y.createdAt).getFullYear() === Y).length,
+    yarnM: Math.round(yarnM), yarnG: Math.round(yarnG), yarnBalls: Math.round(yarnBalls * 10) / 10, missM,
+    flexP: cost[0] || null, thriftP: cost.length > 1 && cost[cost.length - 1].won < cost[0].won ? cost[cost.length - 1] : null,
     finished: finList,
   };
 }
@@ -1409,6 +1461,12 @@ async function viewRecapList() {
     : '<div class="empty"><b>🎁</b>아직 만들어진 리캡이 없어요.<br>올해 12월 31일에 첫 리캡이 만들어져요.</div>'}
   ${list.some(r => r.year === Y) ? '' : `<a class="btn ghost block" href="#/recap/preview" style="margin-top:6px">👀 ${Y}년 리캡 미리보기 (지금까지)</a>`}`;
 }
+const num = v => Number(v).toLocaleString('ko-KR');
+// 운동장(400m 트랙) 몇 바퀴인지로 길이를 느껴 보게 해요
+const yarnSub = d => {
+  const laps = d.yarnM / 400, lap = laps >= 10 ? Math.round(laps) : Math.round(laps * 10) / 10;
+  return `${d.yarnBalls}볼${d.yarnG ? ` · 약 ${num(d.yarnG)}g` : ''} · 운동장 ${lap}바퀴${d.missM ? ' (길이를 적은 실만 셌어요)' : ''}`;
+};
 async function viewRecap(arg) {
   const preview = arg === 'preview';
   let d, saved = null;
@@ -1429,7 +1487,10 @@ async function viewRecap(arg) {
     d.topProject && card('💜', '가장 오래 붙잡은 프로젝트', esc(d.topProject.name), `올해 ${hm(d.topProject.ms)}을 함께했어요`),
     d.longest && card('🐢', '가장 오래 걸린 프로젝트', esc(d.longest.name), `시작부터 완성까지 ${d.longest.days}일`),
     d.shortest && d.longest && d.shortest.id !== d.longest.id && card('🐇', '가장 빨리 끝낸 프로젝트', esc(d.shortest.name), `단 ${d.shortest.days}일 만에 완성!`),
-    d.priciest && card('💎', '가장 비싸게 산 실', esc(d.priciest.label), `1볼 ${won(d.priciest.price)}${d.priciest.shop ? ` · ${esc(d.priciest.shop)}` : ''}`),
+    d.yarnM > 0 && card('🧵', '올해 쓴 실', `${num(d.yarnM)}m`, yarnSub(d)),
+    d.flexP && card('💸', '가장 플렉스한 작품', esc(d.flexP.name), `실값 ${won(d.flexP.won)} · ${d.flexP.balls}볼`),
+    d.thriftP && card('🪙', '가성비 최고 작품', esc(d.thriftP.name), `실값 ${won(d.thriftP.won)}으로 완성 · ${d.thriftP.balls}볼`),
+    !d.flexP && d.priciest && card('💎', '가장 비싸게 산 실', esc(d.priciest.label), `1볼 ${won(d.priciest.price)}${d.priciest.shop ? ` · ${esc(d.priciest.shop)}` : ''}`),
   ].filter(Boolean);
   app.innerHTML = `
   ${preview ? '<p class="banner" style="margin-bottom:10px">👀 미리보기예요. 12월 31일에 확정된 리캡이 만들어져 보관돼요.</p>' : ''}
@@ -1454,7 +1515,10 @@ async function viewRecap(arg) {
       d.topNeedle && { e: '🪡', t: '가장 많이 쓴 바늘', b: d.topNeedle.label, s: `프로젝트 ${d.topNeedle.n}개에 썼어요` },
       d.longest && { e: '🐢', t: '가장 오래 걸린 프로젝트', b: d.longest.name, s: `시작부터 완성까지 ${d.longest.days}일` },
       d.shortest && d.longest && d.shortest.id !== d.longest.id && { e: '🐇', t: '가장 빨리 끝낸 프로젝트', b: d.shortest.name, s: `단 ${d.shortest.days}일 만에 완성!` },
-      d.priciest && { e: '💎', t: '가장 비싸게 산 실', b: d.priciest.label, s: `1볼 ${won(d.priciest.price)}${d.priciest.shop ? ' · ' + d.priciest.shop : ''}` },
+      d.yarnM > 0 && { e: '🧵', t: '올해 쓴 실', b: `${num(d.yarnM)}m`, s: yarnSub(d) },
+      d.flexP && { e: '💸', t: '가장 플렉스한 작품', b: d.flexP.name, s: `실값 ${won(d.flexP.won)} · ${d.flexP.balls}볼` },
+      d.thriftP && { e: '🪙', t: '가성비 최고 작품', b: d.thriftP.name, s: `실값 ${won(d.thriftP.won)}으로 완성 · ${d.thriftP.balls}볼` },
+      !d.flexP && d.priciest && { e: '💎', t: '가장 비싸게 산 실', b: d.priciest.label, s: `1볼 ${won(d.priciest.price)}${d.priciest.shop ? ' · ' + d.priciest.shop : ''}` },
     ].filter(Boolean);
     const secs = [secHero(`${d.year}년, 나의 뜨개`, hm(d.totalMs), `${d.knitDays}일 동안 바늘을 들었어요`, '', [['시작', `${d.startedN}개`], ['완성', `${d.finishedN}개`], ['뜬 단수', `${d.rows}단`], ['새로 들인 실', `${d.newYarns}종`]])];
     if (d.topMonth >= 0) secs.push(secCard(`📈 가장 많이 뜬 달 · ${d.topMonth + 1}월`, 220, ixBars(d.monthly, d.monthly.map((_, i) => [i, String(i + 1)]), d.topMonth)));
@@ -2059,7 +2123,7 @@ async function viewCounter(pid, cid) {
   };
   $('#addC').onclick = () => addCounter(p, true);
   $('#madd').onclick = async () => {
-    const r = await formSheet('할 일 추가', [{ k: 'row', label: '몇 단에서', type: 'number' }, { k: 'text', label: '할 일', placeholder: '색 바꾸기 · 코 줄이기' }], { row: c.rows + 1 }, { ok: '추가' });
+    const r = await formSheet('할 일 추가', [{ k: 'row', label: '몇 단에서', type: 'number' }, { k: 'text', label: '할 일', chips: ['늘림', '줄임', '마지막 단'], placeholder: '골라도 되고, 직접 적어도 돼요 예: 색 바꾸기' }], { row: c.rows + 1 }, { ok: '추가' });
     if (!r) return;
     const row = Math.round(r.values.row), t = (r.values.text || '').trim();
     if (!(row >= 1)) return toast('몇 단인지 적어 주세요');
@@ -3314,7 +3378,7 @@ async function viewSettings() {
     <p class="muted small" style="margin-top:0">폰에 저장해 둔 글꼴 파일(.ttf, .otf)을 고르면 앱 전체 글꼴이 바뀌어요. 이 폰 안에만 저장되고 백업 파일에는 들어가지 않아요. (노트 이미지 글꼴은 그대로예요)</p>
     <div style="display:flex;gap:8px"><label class="btn ghost block" style="flex:1">글꼴 파일 불러오기<input type="file" hidden id="ufi"></label>${uf ? '<button class="btn ghost" id="ufd">불러온 글꼴 끄기</button>' : ''}</div>
     <p class="muted small" style="margin:12px 0 0">이 앱에는 네이버에서 제공한 나눔손글씨 다시 시작해 글꼴이 적용되어 있습니다. 노트 이미지에는 주아체와 고운바탕을 써요. 모두 SIL 오픈 폰트 라이선스 1.1을 따라요. · <a href="NanumDaSiSiJagHae-OFL.txt" target="_blank" rel="noopener">라이선스 전문</a></p></section>
-  <section class="card"><h2>🧹 저장 공간 정리</h2><div id="stor"><p class="muted small">계산하는 중…</p></div></section>
+  <section class="card"><h2>🧹 저장 공간 정리</h2><div id="stor">${storCache || '<p class="muted small">계산하는 중…</p>'}</div></section>
   <section class="card"><h2>🎯 하루 목표</h2>
     <p class="muted small" style="margin-top:0">달력에서 이 시간을 채운 날은 가장 진한 보라색으로 칠해져요.</p>
     <div class="stp"><button id="gm">−</button><button id="gset" class="gset">${fmtHM(st.goalMin * 60000)}</button><button id="gp">＋</button></div>
@@ -3357,6 +3421,18 @@ async function viewSettings() {
 
 /* ================= 저장 공간 정리 ================= */
 const fmtSize = b => !b ? "0KB" : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))}KB` : `${(b / 1048576).toFixed(1)}MB`;
+let storCache = '';
+// 예전에 크게 저장된 사진을 다시 저장해요 (가로세로 비율은 그대로, 긴 쪽 최대 1080px)
+async function shrinkPhoto(id) {
+  const f = await DB.get('files', id); if (!f || !/^image\//.test(f.type)) return 0;
+  const old = f.data.byteLength, bm = await createImageBitmap(new Blob([f.data], { type: f.type }));
+  const k = Math.min(1, PHOTO_MAX / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+  c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close && bm.close();
+  const b = await encodePhoto(c); if (!b || b.size > old * 0.9) return 0;
+  await DB.put('files', { ...f, type: 'image/jpeg', data: await b.arrayBuffer() });
+  if (urlCache[id]) { URL.revokeObjectURL(urlCache[id]); delete urlCache[id]; }
+  return old - b.size;
+}
 async function fillStorage() {
   const box = $('#stor'); if (!box) return;
   const [ps, logs, ys, notes, ss, ns] = await Promise.all(['projects', 'logs', 'yarns', 'notes', 'sessions', 'needles'].map(s => DB.all(s)));
@@ -3373,6 +3449,9 @@ async function fillStorage() {
     cat[k][0] += size; cat[k][1]++;
     if (k === 'orphan') orphans.push(id);
   }
+  const bigLimit = PHOTO_KB * 1024 * 1.4;
+  const bigs = sizes.filter(x => (photoIds.has(x.id) || logIds.has(x.id) || yarnIds.has(x.id)) && x.size > bigLimit);
+  const bigSum = bigs.reduce((a, x) => a + x.size, 0);
   const uf = await DB.get('meta', 'userfont');
   const font = uf ? uf.data.byteLength : 0;
   const text = new Blob([JSON.stringify([ps, logs, ys, notes, ss, ns])]).size;
@@ -3393,8 +3472,20 @@ async function fillStorage() {
     ${cat.pat[1] ? row('도안', `${fmtSize(cat.pat[0])} · ${cat.pat[1]}쪽`, '필요 없는 페이지는 도안 ⋯ → 페이지 관리에서 지울 수 있어요') : ''}
     ${cat.orphan[1] ? row('안 쓰는 파일', `${fmtSize(cat.orphan[0])} · ${cat.orphan[1]}개`, '어디에도 연결되지 않은 파일') : ''}
     ${top.length ? `<p class="lbl" style="margin:14px 0 4px">사진을 많이 쓰는 프로젝트</p>${top.map(x => `<a class="kv" style="text-decoration:none" href="#/project/${x.p.id}"><span>${esc(x.p.name)}</span><span>${fmtSize(x.b)} · ${x.n}장 ›</span></a>`).join('')}` : ''}
+    ${bigs.length ? `<button class="btn block" id="shrink" style="margin-top:12px">📉 큰 사진 ${bigs.length}장 용량 줄이기 (지금 ${fmtSize(bigSum)})</button>
+      <p class="muted small" style="margin:6px 0 0">예전에 크게 저장된 사진을 폰 화면에서 보기 좋은 크기로 다시 저장해요. 도안은 건드리지 않아요.</p>` : ''}
     ${cat.orphan[1] ? `<button class="btn block" id="clOrph" style="margin-top:12px">안 쓰는 파일 지우기 (${fmtSize(cat.orphan[0])})</button>` : ''}
-    ${!cat.orphan[1] ? '<p class="muted small" style="margin:12px 0 0">지울 수 있는 불필요한 파일이 없어요. 공간을 줄이려면 필요 없는 사진을 지워 주세요.</p>' : ''}`;
+    ${!cat.orphan[1] && !bigs.length ? '<p class="muted small" style="margin:12px 0 0">지울 수 있는 불필요한 파일이 없어요. 공간을 줄이려면 필요 없는 사진을 지워 주세요.</p>' : ''}`;
+  storCache = box.innerHTML;
+  if ($('#shrink')) $('#shrink').onclick = async () => {
+    if (!confirm(`사진 ${bigs.length}장을 작게 다시 저장할까요?\n화면에서 보는 화질은 거의 그대로예요. 되돌릴 수는 없으니 걱정되면 먼저 백업해 주세요.`)) return;
+    const btn = $('#shrink'); btn.disabled = true; let saved = 0;
+    for (let i = 0; i < bigs.length; i++) {
+      btn.textContent = `줄이는 중… ${i + 1} / ${bigs.length}`;
+      try { saved += await shrinkPhoto(bigs[i].id); } catch (e) { console.error(e); }
+    }
+    toast(`${fmtSize(saved)} 줄였어요`); storCache = ''; rerender();
+  };
   if ($('#clOrph')) $('#clOrph').onclick = async () => {
     if (!confirm(`어디에도 쓰이지 않는 파일 ${orphans.length}개를 지울까요?`)) return;
     for (const id of orphans) await delFile(id);
