@@ -527,6 +527,23 @@ mark{background:#ffe08a;color:inherit;border-radius:4px;padding:0 2px}
 .ncols.nrow{grid-template-columns:repeat(8,1fr);gap:4px;margin:10px 0 12px}
 .ncols.nrow button{padding:5px 0 3px;font-size:11px}
 .ncols.nrow i{width:24px;height:24px;box-shadow:inset 0 0 0 5px var(--p),inset 0 0 0 30px var(--a)}
+.crop{position:fixed;inset:0;z-index:300;background:#1d1926;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+.crop-top{text-align:center;display:flex;flex-direction:column;gap:2px}
+.crop-top span{font-size:14px;opacity:.7}.crop-top b{font-weight:normal;font-size:21px}.crop-top small{font-size:14px;opacity:.7}
+.crop-box{position:relative;width:min(88vw,420px);aspect-ratio:1;overflow:hidden;border-radius:14px;touch-action:none;background:#000;outline:2px solid #fff}
+.crop-box img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.crop-box .grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent 33%,rgba(255,255,255,.35) 33%,rgba(255,255,255,.35) calc(33% + 1px),transparent calc(33% + 1px),transparent 66%,rgba(255,255,255,.35) 66%,rgba(255,255,255,.35) calc(66% + 1px),transparent calc(66% + 1px)),linear-gradient(to bottom,transparent 33%,rgba(255,255,255,.35) 33%,rgba(255,255,255,.35) calc(33% + 1px),transparent calc(33% + 1px),transparent 66%,rgba(255,255,255,.35) 66%,rgba(255,255,255,.35) calc(66% + 1px),transparent calc(66% + 1px))}
+.crop .crop-z{width:min(88vw,420px);accent-color:#b49be8;-webkit-appearance:auto;appearance:auto;background:none;border:0;padding:0;height:32px;box-shadow:none;margin:0}
+.crop-btns{display:flex;gap:10px;width:min(88vw,420px)}.crop-btns .btn{flex:1}
+.crop .btn.ghost{background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
+.pv{position:fixed;inset:0;z-index:300;background:rgba(20,16,30,.96);display:flex;flex-direction:column}
+.pv-stage{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;padding-top:env(safe-area-inset-top)}
+.pv-stage img{max-width:100%;max-height:100%;transform-origin:center;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pv-x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px}
+.pv-acts{display:flex;gap:10px;padding:12px 16px calc(16px + env(safe-area-inset-bottom));justify-content:center}
+.pv-acts button{flex:1;max-width:220px;border:0;border-radius:14px;padding:13px 8px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:16px}
+.pv-acts .red{background:rgba(224,80,106,.85)}
+.item .th.has{cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -543,7 +560,7 @@ mark{background:#ffe08a;color:inherit;border-radius:4px;padding:0 2px}
 <script>
 try { if (localStorage.getItem('knitpub-basefont') === 'jua') document.documentElement.style.setProperty('--font', `'Jua', -apple-system, "Apple SD Gothic Neo", sans-serif`); } catch (e) {}
 'use strict';
-const VERSION = '1.0.6';
+const VERSION = '1.0.8';
 const MAKER = '@wool_bong';
 const CONTACT = ''; // 연락받을 주소를 적으면 앱 정보에 보여요 (예: 메일 주소나 구글 폼 링크). 비워 두면 안 보여요.
 const NOTICE = `<ul class="nlist2">
@@ -853,10 +870,114 @@ function choose(title, options, o = {}) {
     $$('#sheet .choice').forEach(b => b.onclick = () => { closeSheet(); res(+b.dataset.i); });
   });
 }
-async function showPhoto(id, delLabel) {
-  const i = await choose('', delLabel ? [delLabel] : [], { html: `<div class="lightbox"><img src="${await fileURL(id)}" alt=""></div>`, red: [0] });
-  return i === 0;
+
+/* ---------- 사진: 정사각형으로 맞추기 (끌어서 옮기기 · 두 손가락/막대로 확대) ---------- */
+// 저장은 가로세로 최대 1440px JPEG로 — 폰 화면에서는 화질 차이가 안 보이면서 용량은 크게 줄어요
+function cropSquare(file, step) {
+  return new Promise(async res => {
+    const url = URL.createObjectURL(file);
+    let img; try { img = await loadImg(url); } catch (e) { URL.revokeObjectURL(url); return res(null); }
+    const ov = document.createElement('div'); ov.className = 'crop';
+    ov.innerHTML = `<div class="crop-top">${step ? `<span>${step}</span>` : ''}<b>정사각형으로 맞추기</b><small>끌어서 옮기고, 두 손가락이나 아래 막대로 확대해요</small></div>
+      <div class="crop-box"><img src="${url}" alt="" draggable="false"><i class="grid"></i></div>
+      <input type="range" class="crop-z" min="1" max="4" step="0.01" value="1" aria-label="확대">
+      <div class="crop-btns"><button class="btn ghost" data-a="x">건너뛰기</button><button class="btn" data-a="ok">✓ 이대로 저장</button></div>`;
+    document.body.appendChild(ov);
+    const box = ov.querySelector('.crop-box'), im = box.querySelector('img'), zr = ov.querySelector('.crop-z');
+    const B = box.clientWidth, iw = img.naturalWidth, ih = img.naturalHeight, base = B / Math.min(iw, ih);
+    let z = 1, ox = 0, oy = 0;
+    const geo = () => { const w = iw * base * z, h = ih * base * z; return { w, h, tx: (B - w) / 2 + ox, ty: (B - h) / 2 + oy }; };
+    const draw = () => {
+      z = Math.max(1, Math.min(4, z));
+      const w = iw * base * z, h = ih * base * z, mx = (w - B) / 2, my = (h - B) / 2;
+      ox = Math.max(-mx, Math.min(mx, ox)); oy = Math.max(-my, Math.min(my, oy));
+      const g = geo(); im.style.width = g.w + 'px'; im.style.height = g.h + 'px'; im.style.transform = `translate(${g.tx}px,${g.ty}px)`; zr.value = z;
+    };
+    draw();
+    const pts = new Map(); let st = null;
+    const snap = () => { const a = [...pts.values()]; st = { z, ox, oy, a: a.map(p => ({ ...p })), d: a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0 }; };
+    box.onpointerdown = e => { e.preventDefault(); box.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); snap(); };
+    box.onpointermove = e => {
+      if (!pts.has(e.pointerId) || !st) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const a = [...pts.values()];
+      if (a.length === 1 && st.a.length === 1) { ox = st.ox + a[0].x - st.a[0].x; oy = st.oy + a[0].y - st.a[0].y; }
+      else if (a.length >= 2 && st.d) {
+        const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); z = Math.max(1, Math.min(4, st.z * d / st.d));
+        const k = z / st.z, mx = (a[0].x + a[1].x) / 2 - (st.a[0].x + st.a[1].x) / 2, my = (a[0].y + a[1].y) / 2 - (st.a[0].y + st.a[1].y) / 2;
+        ox = st.ox * k + mx; oy = st.oy * k + my;
+      }
+      draw();
+    };
+    box.onpointerup = box.onpointercancel = e => { pts.delete(e.pointerId); snap(); };
+    zr.oninput = () => { const k = +zr.value / z; ox *= k; oy *= k; z = +zr.value; draw(); };
+    const done = v => { ov.remove(); URL.revokeObjectURL(url); res(v); };
+    ov.querySelector('[data-a="x"]').onclick = () => done(null);
+    ov.querySelector('[data-a="ok"]').onclick = async () => {
+      const g = geo(), sc = base * z, sx = -g.tx / sc, sy = -g.ty / sc, sw = B / sc, out = Math.min(1440, Math.round(sw));
+      const c = document.createElement('canvas'); c.width = c.height = out;
+      c.getContext('2d').drawImage(img, sx, sy, sw, sw, 0, 0, out, out);
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+      done(b ? new File([b], (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : null);
+    };
+  });
 }
+async function squarePhotos(files) {
+  const out = [], list = [...files].filter(f => (f.type || '').startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || ''));
+  for (let i = 0; i < list.length; i++) { const f = await cropSquare(list[i], list.length > 1 ? `${i + 1} / ${list.length}` : ''); if (f) out.push(f); }
+  return out;
+}
+
+/* ---------- 사진 크게 보기 (두 손가락 확대 · 두 번 톡 확대 · 아래 버튼) ---------- */
+function viewImage(src, actions = []) {
+  return new Promise(res => {
+    const ov = document.createElement('div'); ov.className = 'pv';
+    ov.innerHTML = `<button class="pv-x" aria-label="닫기">✕</button><div class="pv-stage"><img src="${src}" alt="" draggable="false"></div>
+      ${actions.length ? `<div class="pv-acts">${actions.map((a, i) => `<button data-i="${i}" class="${a.red ? 'red' : ''}">${a.t}</button>`).join('')}</div>` : ''}`;
+    document.body.appendChild(ov);
+    const stage = ov.querySelector('.pv-stage'), im = stage.querySelector('img');
+    let z = 1, ox = 0, oy = 0, lastTap = 0, moved = false;
+    const draw = () => {
+      z = Math.max(1, Math.min(5, z));
+      const r = im.getBoundingClientRect(), w = im.offsetWidth * z, h = im.offsetHeight * z;
+      const mx = Math.max(0, (w - stage.clientWidth) / 2), my = Math.max(0, (h - stage.clientHeight) / 2);
+      ox = Math.max(-mx, Math.min(mx, ox)); oy = Math.max(-my, Math.min(my, oy));
+      if (z === 1) { ox = oy = 0; }
+      im.style.transform = `translate(${ox}px,${oy}px) scale(${z})`;
+    };
+    const pts = new Map(); let st = null;
+    const snap = () => { const a = [...pts.values()]; st = { z, ox, oy, a: a.map(p => ({ ...p })), d: a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0 }; };
+    stage.onpointerdown = e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; snap(); };
+    stage.onpointermove = e => {
+      if (!pts.has(e.pointerId) || !st) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const a = [...pts.values()];
+      if (a.length === 1 && st.a.length === 1) { const dx = a[0].x - st.a[0].x, dy = a[0].y - st.a[0].y; if (Math.hypot(dx, dy) > 6) moved = true; if (z > 1) { ox = st.ox + dx; oy = st.oy + dy; } }
+      else if (a.length >= 2 && st.d) {
+        moved = true; const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); z = st.z * d / st.d;
+        const k = Math.max(1, Math.min(5, z)) / st.z; ox = st.ox * k; oy = st.oy * k;
+      }
+      draw();
+    };
+    stage.onpointerup = stage.onpointercancel = e => {
+      pts.delete(e.pointerId);
+      if (!pts.size && !moved) {
+        const now = Date.now();
+        if (now - lastTap < 300) { // 두 번 톡: 확대 ↔ 원래대로
+          const r = stage.getBoundingClientRect();
+          if (z > 1) { z = 1; ox = oy = 0; } else { z = 2.5; ox = -(e.clientX - r.left - r.width / 2) * 1.5; oy = -(e.clientY - r.top - r.height / 2) * 1.5; }
+          draw(); lastTap = 0;
+        } else lastTap = now;
+      }
+      snap();
+    };
+    const done = v => { ov.remove(); res(v); };
+    ov.querySelector('.pv-x').onclick = () => done(null);
+    ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => done(actions[+b.dataset.i].k));
+  });
+}
+async function showPhoto(id, delLabel) {
+  return (await viewImage(await fileURL(id), delLabel ? [{ k: 'del', t: '🗑 ' + delLabel, red: true }] : [])) === 'del';
+}
+
 
 /* ---------- 화면 꺼짐 방지 ---------- */
 // 타이머가 도는 동안에는 어느 화면에 있든 화면이 꺼지지 않게 해요. (카운터·도안·프로젝트 화면도 마찬가지)
@@ -978,6 +1099,172 @@ function hourStrip(hh) {
   return `<div class="hstrip">${hh.map((v, i) => `<i style="background:${v ? `rgba(127,105,194,${(0.15 + 0.85 * v / max).toFixed(2)})` : '#eee8f8'}" title="${i}시"></i>`).join('')}</div><div class="hlab"><span>0시</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
 }
 
+
+/* ---------- 리포트 · 리캡을 이미지로 (전체 한 장 / 인스타용 4:5 여러 장) ---------- */
+const IC = { ink: '#463f5c', mut: '#9891ab', acc: '#7f69c2', soft: '#c7b8ee', line: '#e5def3', h1: '#8f78d6', h2: '#b49be8', gold: '#ffe680' };
+const imgFam = () => getComputedStyle(document.body).fontFamily;
+function ixText(x, s, px, color, X, Y, align = 'left') { x.font = `${px}px ${imgFam()}`; x.fillStyle = color; x.textAlign = align; x.textBaseline = 'alphabetic'; x.fillText(s, X, Y); }
+function ixFit(x, s, px, maxW, min = 16) { while (px > min) { x.font = `${px}px ${imgFam()}`; if (x.measureText(s).width <= maxW) break; px--; } return px; }
+function ixWrap(x, s, px, maxW, maxLines = 2) {
+  x.font = `${px}px ${imgFam()}`; const out = []; let cur = '';
+  for (const ch of String(s)) { if (x.measureText(cur + ch).width > maxW && cur) { out.push(cur); cur = ch.trimStart(); if (out.length === maxLines) break; } else cur += ch; }
+  if (out.length < maxLines && cur) out.push(cur);
+  else if (out.length === maxLines && cur) out[maxLines - 1] = out[maxLines - 1].slice(0, -1) + '…';
+  return out;
+}
+function ixRound(x, X, Y, W, H, r, fill) { x.beginPath(); x.roundRect(X, Y, W, H, r); x.fillStyle = fill; x.fill(); }
+function ixBg(x, W, H) {
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f5f1fc'); g.addColorStop(1, '#e7dff7'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(127,105,194,.13)'; for (let i = 30; i < W; i += 40) for (let j = 30; j < H; j += 40) { x.beginPath(); x.arc(i, j, 2, 0, 7); x.fill(); }
+}
+function ixFooter(x, W, H, extra) {
+  const by = typeof MAKER !== 'undefined' ? ` · by ${MAKER}` : '';
+  ixText(x, `뜨개노트 · ${dotDate(today())}${by}${extra ? ' · ' + extra : ''}`, 26, IC.mut, W / 2, H - 34, 'center');
+}
+// 조각들
+const secHero = (top, big, line, chip, tiles) => ({
+  h: tiles ? 580 : 360,
+  draw(x, X, Y, W) {
+    const H = this.h, g = x.createLinearGradient(X, Y, X + W, Y + H); g.addColorStop(0, IC.h1); g.addColorStop(1, IC.h2);
+    ixRound(x, X, Y, W, H, 44, g);
+    ixText(x, top, 34, 'rgba(255,255,255,.88)', X + W / 2, Y + 70, 'center');
+    ixText(x, big, ixFit(x, big, 104, W - 80), '#fff', X + W / 2, Y + 190, 'center');
+    if (line) ixText(x, line, ixFit(x, line, 34, W - 80), '#fff', X + W / 2, Y + 252, 'center');
+    if (chip) { x.font = `28px ${imgFam()}`; const cw = x.measureText(chip).width + 44; ixRound(x, X + (W - cw) / 2, Y + 280, cw, 50, 25, 'rgba(255,255,255,.22)'); ixText(x, chip, 28, '#fff', X + W / 2, Y + 315, 'center'); }
+    if (tiles) tiles.forEach(([k, v], i) => {
+      const tw = (W - 60 - 20) / 2, tx = X + 30 + (i % 2) * (tw + 20), ty = Y + 290 + Math.floor(i / 2) * 136;
+      ixRound(x, tx, ty, tw, 120, 26, 'rgba(255,255,255,.2)');
+      ixText(x, k, 26, 'rgba(255,255,255,.85)', tx + 28, ty + 44); ixText(x, v, ixFit(x, v, 46, tw - 56), '#fff', tx + 28, ty + 98);
+    });
+  },
+});
+const secCard = (title, innerH, inner, note) => ({
+  h: 96 + innerH + (note ? 84 : 26),
+  draw(x, X, Y, W) {
+    ixRound(x, X, Y, W, this.h, 36, '#fff');
+    ixText(x, title, ixFit(x, title, 38, W - 80), IC.ink, X + 40, Y + 66);
+    inner(x, X + 40, Y + 96, W - 80, innerH);
+    if (note) ixWrap(x, note, 28, W - 80, 2).forEach((l, i) => ixText(x, l, 28, IC.mut, X + 40, Y + 96 + innerH + 44 + i * 36));
+  },
+});
+function ixBars(vals, labels, hi) {
+  return (x, X, Y, W, H) => {
+    const n = vals.length, max = Math.max(...vals, 1), bw = W / n, base = Y + H - 34;
+    x.strokeStyle = IC.line; x.lineWidth = 2; x.beginPath(); x.moveTo(X, base); x.lineTo(X + W, base); x.stroke();
+    vals.forEach((v, i) => { if (!v) return; const bh = Math.max(6, v / max * (H - 50)); ixRound(x, X + i * bw + bw * .16, base - bh, bw * .68, bh, Math.min(8, bw * .3), i === hi ? IC.acc : IC.soft); });
+    labels.forEach(([i, t]) => ixText(x, t, 24, IC.mut, X + i * bw + bw / 2, Y + H - 4, 'center'));
+  };
+}
+function ixDonut(parts, total, center) {
+  return (x, X, Y, W, H) => {
+    const r = 112, cx = X + 140, cy = Y + H / 2; let a = -Math.PI / 2;
+    x.lineWidth = 48; x.strokeStyle = '#eee8f8'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
+    for (const p of parts) { const da = p.v / total * Math.PI * 2; x.strokeStyle = p.c; x.beginPath(); x.arc(cx, cy, r, a, a + da); x.stroke(); a += da; }
+    ixText(x, center[0], 40, IC.ink, cx, cy + 6, 'center'); ixText(x, center[1], 24, IC.mut, cx, cy + 40, 'center');
+    const lx = X + 320, lw = W - 320; parts.slice(0, 6).forEach((p, i) => {
+      const ly = Y + 30 + i * 52; x.fillStyle = p.c; x.beginPath(); x.arc(lx + 10, ly - 10, 10, 0, 7); x.fill();
+      const pct = Math.round(p.v / total * 100) + '%';
+      ixText(x, pct, 30, IC.acc, lx + lw, ly, 'right');
+      x.font = `30px ${imgFam()}`; const room = lw - 40 - x.measureText(pct).width - 20;
+      let n = p.n; while (n.length > 1 && x.measureText(n).width > room) n = n.slice(0, -2) + '…';
+      ixText(x, n, 30, IC.ink, lx + 32, ly);
+    });
+  };
+}
+function ixHours(hh) {
+  return (x, X, Y, W, H) => {
+    const max = Math.max(...hh, 1), cw = (W - 23 * 5) / 24;
+    hh.forEach((v, i) => ixRound(x, X + i * (cw + 5), Y, cw, 76, 8, v ? `rgba(127,105,194,${(0.15 + 0.85 * v / max).toFixed(2)})` : '#eee8f8'));
+    [['0시', 0], ['6', 6], ['12', 12], ['18', 18], ['24', 24]].forEach(([t, h]) => ixText(x, t, 24, IC.mut, X + Math.min(W - 10, h * (cw + 5)), Y + 112, h === 24 ? 'right' : h ? 'center' : 'left'));
+  };
+}
+const secTiles = tiles => ({
+  h: Math.ceil(tiles.length / 2) * 150 - 20,
+  draw(x, X, Y, W) {
+    tiles.forEach(([k, v], i) => {
+      const tw = (W - 20) / 2, tx = X + (i % 2) * (tw + 20), ty = Y + Math.floor(i / 2) * 150;
+      ixRound(x, tx, ty, tw, 130, 30, '#fff'); ixText(x, k, 26, IC.mut, tx + 30, ty + 48); ixText(x, v, ixFit(x, v, 48, tw - 60), IC.acc, tx + 30, ty + 106);
+    });
+  },
+});
+const secStats = cards => ({
+  h: 244,
+  draw(x, X, Y, W) {
+    cards.forEach((c, i) => {
+      const cw = (W - 20) / 2, cx = X + i * (cw + 20);
+      ixRound(x, cx, Y, cw, 244, 34, '#fff');
+      ixText(x, c.e, 42, IC.ink, cx + 30, Y + 62);
+      ixText(x, c.t, 26, IC.mut, cx + 30, Y + 104);
+      ixText(x, c.b, ixFit(x, c.b, 40, cw - 60), IC.acc, cx + 30, Y + 154);
+      ixWrap(x, c.s || '', 24, cw - 60, 2).forEach((l, j) => ixText(x, l, 24, IC.mut, cx + 30, Y + 192 + j * 30));
+    });
+  },
+});
+const secTitle = (t, newSlide) => ({ h: 64, newSlide, draw(x, X, Y, W) { ixText(x, t, 40, IC.ink, X + 10, Y + 48); } });
+async function ixImg(id) { const u = id && await fileURL(id); if (!u) return null; try { return await loadImg(u); } catch (e) { return null; } }
+const secFins = items => ({
+  h: 0, async prep() { for (const f of items) f._img = await ixImg(f.photos[0]); this.h = 0; },
+  draw(x, X, Y, W) {
+    const g = 22, cw = (W - 2 * g) / 3;
+    items.forEach((f, i) => {
+      const cx = X + i * (cw + g);
+      x.save(); x.beginPath(); x.roundRect(cx, Y, cw, cw, 28); x.clip();
+      if (f._img) { const im = f._img, s = Math.max(cw / im.naturalWidth, cw / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; x.drawImage(im, cx + (cw - w) / 2, Y + (cw - h) / 2, w, h); }
+      else { x.fillStyle = f.color || IC.soft; x.globalAlpha = .35; x.fillRect(cx, Y, cw, cw); x.globalAlpha = 1; ixText(x, '🧶', 90, IC.ink, cx + cw / 2, Y + cw / 2 + 30, 'center'); }
+      x.restore();
+      ixText(x, f.name, ixFit(x, f.name, 30, cw - 6), IC.ink, cx + 4, Y + cw + 42);
+      ixText(x, `${f.days ? f.days + '일 · ' : ''}${dotDate(f.end).slice(5)} 완성`, 22, IC.mut, cx + 4, Y + cw + 76);
+    });
+  },
+});
+// 쌓기 · 나누기
+async function ixPrep(secs) { for (const s of secs) if (s.prep) { await s.prep(); const cw = (1000 - 44) / 3; s.h = cw + 90; } }
+async function ixFull(secs, name) {
+  await document.fonts.ready; await ixPrep(secs);
+  const W = 1080, P = 40, G = 24, H = P + secs.reduce((a, s) => a + s.h + G, 0) - G + 100;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  ixBg(x, W, H); let y = P; for (const s of secs) { s.draw(x, P, y, W - 2 * P); y += s.h + G; }
+  ixFooter(x, W, H);
+  const b = await new Promise(r => c.toBlob(r, 'image/png')); return [new File([b], `${name}.png`, { type: 'image/png' })];
+}
+async function ixSlides(secs, name) {
+  await document.fonts.ready; await ixPrep(secs);
+  const W = 1080, H = 1350, P = 40, G = 24, MAX = H - 130, pages = [];
+  let cur = [], hsum = 0;
+  for (const s of secs) {
+    if (cur.length && (s.newSlide || hsum + G + s.h > MAX)) { pages.push(cur); cur = []; hsum = 0; }
+    hsum += (cur.length ? G : 0) + s.h; cur.push(s);
+  }
+  if (cur.length) pages.push(cur);
+  const files = [];
+  for (let i = 0; i < pages.length; i++) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    ixBg(x, W, H);
+    const tot = pages[i].reduce((a, s) => a + s.h, 0) + G * (pages[i].length - 1);
+    let y = Math.max(50, (H - 90 - tot) / 2);
+    for (const s of pages[i]) { s.draw(x, P, y, W - 2 * P); y += s.h + G; }
+    ixFooter(x, W, H, pages.length > 1 ? `${i + 1}/${pages.length}` : '');
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.93));
+    files.push(new File([b], `${name}-${i + 1}.jpg`, { type: 'image/jpeg' }));
+  }
+  return files;
+}
+async function shareFiles(files) {
+  if (files.length === 1) return shareOrDownload(files[0], '사진이 저장됐어요');
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  for (const f of files) download(f);
+  toast(`${files.length}장을 저장했어요`); return true;
+}
+async function saveImagesFlow(name, buildSecs) {
+  const i = await choose('이미지로 저장', ['🧾 전체 한 장으로', '📱 인스타용 4:5 여러 장으로']);
+  if (i < 0) return;
+  toast('이미지 만드는 중…');
+  try { await shareFiles(i === 0 ? await ixFull(buildSecs(), name) : await ixSlides(buildSecs(), name)); }
+  catch (e) { console.error(e); toast('이미지를 만들지 못했어요'); }
+}
+
 /* ---------- 월간 뜨개 리포트 ---------- */
 async function viewReport(ym) {
   const [Y, M] = (/^\d{4}-\d{2}$/.test(ym || '') ? ym : today().slice(0, 7)).split('-').map(Number);
@@ -1034,7 +1321,23 @@ async function viewReport(ym) {
     <div><small>완성한 프로젝트</small><b>${finished.length}개</b></div>
     <div><small>남긴 기록</small><b>${logN}개</b></div>
   </section>
-  ${finished.length ? `<section class="card rcard"><h3>🎉 이 달에 완성</h3>${finished.map(p => `<a class="rfin" href="#/project/${p.id}"><i style="background:${p.color}"></i>${esc(p.name)}<small>${dotDate(p.endDate)}</small></a>`).join('')}</section>` : ''}`;
+  ${finished.length ? `<section class="card rcard"><h3>🎉 이 달에 완성</h3>${finished.map(p => `<a class="rfin" href="#/project/${p.id}"><i style="background:${p.color}"></i>${esc(p.name)}<small>${dotDate(p.endDate)}</small></a>`).join('')}</section>` : ''}
+  ${total || finished.length ? '<button class="btn block" id="rsave" style="margin-top:4px">🖼 이미지로 저장</button>' : ''}`;
+  if ($('#rsave')) $('#rsave').onclick = () => saveImagesFlow(`뜨개리포트-${mk}`, () => {
+    const wdTop = wd.indexOf(Math.max(...wd));
+    const secs = [secHero(`${Y}년 ${M}월 뜨개 리포트`, total ? hm(total) : '0분', keys.length ? `${nDays}일 가운데 ${keys.length}일 · 뜬 날 평균 ${hm(total / keys.length)}` : '이 달에는 아직 뜬 기록이 없어요', diff !== null && total ? `지난달보다 ${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff)}%` : '')];
+    if (total) secs.push(
+      secCard('📅 날마다 뜬 시간', 280, ixBars(daily, [[0, '1'], [9, '10'], [19, '20'], [nDays - 1, String(nDays)]], bestI), `가장 오래 뜬 날은 ${M}월 ${bestI + 1}일, ${hm(daily[bestI])}이에요.${streak.n > 1 ? ` 최장 ${streak.n}일 연속으로 떴어요.` : ''}`),
+      secCard('🧶 프로젝트별 시간', 300, ixDonut(parts, total, [parts.length + '개', '프로젝트'])),
+      secCard('🗓 요일별', 220, ixBars(wd, WDN.map((d, i) => [i, d]), wdTop), `${WDN[wdTop]}요일에 가장 많이 떴어요.`),
+      secCard(`${TOD(peak).e} 시간대`, 120, ixHours(hh), `주로 ${peak}시쯤 떠요. 이번 달은 ${TOD(peak).t} 뜨개러!`));
+    secs.push(secTiles([['뜬 단수', `${rows > 0 ? '+' : ''}${rows}단`], ['시작한 프로젝트', `${started}개`], ['완성한 프로젝트', `${finished.length}개`], ['남긴 기록', `${logN}개`]]));
+    if (finished.length) secs.push(secCard('🎉 이 달에 완성', finished.slice(0, 6).length * 56, (x, X, Y, W) => finished.slice(0, 6).forEach((p, i) => {
+      x.fillStyle = p.color; x.beginPath(); x.arc(X + 10, Y + 30 + i * 56 - 10, 10, 0, 7); x.fill();
+      ixText(x, p.name, ixFit(x, p.name, 30, W - 220), IC.ink, X + 34, Y + 30 + i * 56); ixText(x, dotDate(p.endDate), 26, IC.mut, X + W, Y + 30 + i * 56, 'right');
+    })));
+    return secs;
+  });
 }
 
 /* ---------- 연간 뜨개 리캡 ---------- */
@@ -1139,7 +1442,29 @@ async function viewRecap(arg) {
   <section class="card rcard"><h3>🎉 올해 완성한 작품 ${d.finished.length ? `<small class="muted">${d.finished.length}개</small>` : ''}</h3>
     ${fins.length ? `<div class="rcfins">${fins.join('')}</div><p class="muted small" style="margin:8px 0 0">프로젝트 사진에서 ★로 고른 완성 사진이 나와요.</p>` : '<p class="muted small" style="margin:0">올해 완성한 프로젝트가 아직 없어요.</p>'}
   </section>
+  <button class="btn block" id="rsave" style="margin-top:4px">🖼 이미지로 저장</button>
   ${saved ? `<p class="muted small center">${new Date(saved.createdAt).toLocaleDateString('ko-KR')}에 만든 리캡이에요${saved.final ? '' : ' · 해가 바뀌면 한 번 더 확정돼요'}</p>` : ''}`;
+  $('#rsave').onclick = () => saveImagesFlow(`뜨개리캡-${d.year}`, () => {
+    const st = [
+      d.longestDay && { e: '⏳', t: '가장 길게 뜬 날', b: md(d.longestDay.date), s: `${hm(d.longestDay.ms)} 동안 바늘을 놓지 않았어요` },
+      d.streak && d.streak.n > 1 && { e: '🔥', t: '최장 연속 기록', b: `${d.streak.n}일 연속`, s: `${md(d.streak.from)} ~ ${md(d.streak.to)}` },
+      d.peakHour >= 0 && { e: TOD(d.peakHour).e, t: '나는', b: `${TOD(d.peakHour).t} 뜨개러`, s: `주로 ${d.peakHour}시쯤, ${WDN[d.topWeekday]}요일에 가장 많이` },
+      d.topProject && { e: '💜', t: '가장 오래 붙잡은 프로젝트', b: d.topProject.name, s: `올해 ${hm(d.topProject.ms)}을 함께했어요` },
+      d.topYarn && { e: '🧶', t: '가장 많이 쓴 실', b: d.topYarn.label, s: `${d.topYarn.balls ? d.topYarn.balls + '볼 · ' : ''}프로젝트 ${d.topYarn.n}개` },
+      d.topNeedle && { e: '🪡', t: '가장 많이 쓴 바늘', b: d.topNeedle.label, s: `프로젝트 ${d.topNeedle.n}개에 썼어요` },
+      d.longest && { e: '🐢', t: '가장 오래 걸린 프로젝트', b: d.longest.name, s: `시작부터 완성까지 ${d.longest.days}일` },
+      d.shortest && d.longest && d.shortest.id !== d.longest.id && { e: '🐇', t: '가장 빨리 끝낸 프로젝트', b: d.shortest.name, s: `단 ${d.shortest.days}일 만에 완성!` },
+      d.priciest && { e: '💎', t: '가장 비싸게 산 실', b: d.priciest.label, s: `1볼 ${won(d.priciest.price)}${d.priciest.shop ? ' · ' + d.priciest.shop : ''}` },
+    ].filter(Boolean);
+    const secs = [secHero(`${d.year}년, 나의 뜨개`, hm(d.totalMs), `${d.knitDays}일 동안 바늘을 들었어요`, '', [['시작', `${d.startedN}개`], ['완성', `${d.finishedN}개`], ['뜬 단수', `${d.rows}단`], ['새로 들인 실', `${d.newYarns}종`]])];
+    if (d.topMonth >= 0) secs.push(secCard(`📈 가장 많이 뜬 달 · ${d.topMonth + 1}월`, 220, ixBars(d.monthly, d.monthly.map((_, i) => [i, String(i + 1)]), d.topMonth)));
+    for (let i = 0; i < st.length; i += 2) secs.push(secStats(st.slice(i, i + 2)));
+    if (d.finished.length) {
+      secs.push(secTitle(`🎉 올해 완성한 작품 ${d.finished.length}개`, true));
+      for (let i = 0; i < d.finished.length; i += 3) secs.push(secFins(d.finished.slice(i, i + 3).map(f => ({ ...f }))));
+    }
+    return secs;
+  });
 }
 
 /* ================= 홈: 달력 + 프로젝트 ================= */
@@ -1286,7 +1611,8 @@ async function viewDay(key) {
     $$('[data-tag]').forEach(x => x.classList.toggle('on', x.dataset.tag === tagPid));
   });
   $('#lp').onchange = async e => {
-    for (const f of e.target.files) pending.push(await resizeImage(f, 1600));
+    const files = [...e.target.files]; e.target.value = '';
+    for (const f of await squarePhotos(files)) pending.push(f);
     const pc = $('#pc'); pc.hidden = !pending.length; pc.textContent = pending.length;
   };
   const send = async () => {
@@ -1509,10 +1835,10 @@ async function viewProject(id) {
     location.hash = `#/pattern/${p.id}/${p.patterns.length - 1}`;
   };
   $('#addPh').onchange = async e => {
-    const files = [...e.target.files]; if (!files.length) return;
-    toast('저장하는 중…');
-    for (const f of files) p.photos.push({ id: await saveFile(await resizeImage(f, 1600)), at: Date.now() });
-    await saveP(p); rerender();
+    const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+    const sq = await squarePhotos(files); if (!sq.length) return;
+    for (const f of sq) p.photos.push({ id: await saveFile(f), at: Date.now() });
+    await saveP(p); toast(`사진 ${sq.length}장을 저장했어요`); rerender();
   };
   $$('.phs [data-fin]').forEach(b => b.onclick = async () => {
     const ph = p.photos.find(x => x.id === b.dataset.fin); ph.final = !ph.final; await saveP(p);
@@ -1520,9 +1846,9 @@ async function viewProject(id) {
   });
   $$('.phs img').forEach(im => im.onclick = async () => {
     const ph = p.photos.find(x => x.id === im.dataset.id);
-    const i = await choose('', [ph.final ? '완성 사진에서 빼기' : '⭐ 완성 사진으로 고르기', '사진 삭제'], { html: `<div class="lightbox"><img src="${await fileURL(ph.id)}" alt=""></div>`, red: [1] });
-    if (i === 0) { ph.final = !ph.final; await saveP(p); rerender(); }
-    else if (i === 1 && confirm('이 사진을 삭제할까요?')) {
+    const a = await viewImage(await fileURL(ph.id), [{ k: 'fin', t: ph.final ? '★ 완성 사진에서 빼기' : '⭐ 완성 사진으로' }, { k: 'del', t: '🗑 삭제', red: true }]);
+    if (a === 'fin') { ph.final = !ph.final; await saveP(p); toast(ph.final ? '⭐ 완성 사진으로 골랐어요' : '완성 사진에서 뺐어요'); rerender(); }
+    else if (a === 'del' && confirm('이 사진을 삭제할까요?')) {
       p.photos = p.photos.filter(x => x.id !== ph.id); await delFile(ph.id); await saveP(p); rerender();
     }
   });
@@ -2528,7 +2854,7 @@ async function viewStash(tab) {
   const total = ys.reduce((s, y) => s + (+y.balls || 0), 0);
   const rows = await Promise.all(ys.map(async y => {
     const u = await fileURL(y.photo);
-    return `<div class="card item" data-id="${y.id}"><div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : '🧶'}</div>
+    return `<div class="card item" data-id="${y.id}"><div class="th ${u ? 'has' : ''}" ${u ? `data-yph="${y.id}"` : ''} style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : '🧶'}</div>
       <div class="mid"><div class="t">${esc(y.name || '이름 없음')}</div>
       <div class="muted small">${esc([y.color, y.weight, y.fiber].filter(Boolean).join(' · '))}${y.grams || y.meters ? ` · 1볼 ${[y.grams ? esc(y.grams) + 'g' : '', y.meters ? esc(y.meters) + 'm' : ''].filter(Boolean).join(' ')}` : ''}</div>
       ${y.price || y.shop ? `<div class="muted small">${[y.price ? won(y.price) : '', y.shop ? esc(y.shop) : ''].filter(Boolean).join(' · ')}</div>` : ''}
@@ -2552,10 +2878,17 @@ async function viewStash(tab) {
     if (r === 'delete') { await delFile(y.photo); await DB.del('yarns', y.id); return rerender(); }
     const { photoFile, ...v } = r.values;
     Object.assign(y, v);
-    if (photoFile) { await delFile(y.photo); y.photo = await saveFile(await resizeImage(photoFile, 1200)); }
+    if (photoFile) { const [sq] = await squarePhotos([photoFile]); if (sq) { await delFile(y.photo); y.photo = await saveFile(sq); } }
     await DB.put('yarns', y); rerender();
   };
   $('#add').onclick = () => editYarn(null);
+  $$('[data-yph]').forEach(th => th.onclick = async e => {
+    e.stopPropagation();
+    const y = ys.find(x => x.id === th.dataset.yph);
+    const a = await viewImage(await fileURL(y.photo), [{ k: 'edit', t: '✏️ 실 정보 편집' }, { k: 'del', t: '🗑 사진 삭제', red: true }]);
+    if (a === 'edit') editYarn(y);
+    else if (a === 'del' && confirm('이 실의 사진을 삭제할까요?')) { await delFile(y.photo); delete y.photo; await DB.put('yarns', y); toast('사진을 삭제했어요'); rerender(); }
+  });
   $$('.item').forEach(el => {
     const y = ys.find(x => x.id === el.dataset.id);
     el.onclick = () => editYarn(y);
@@ -3097,10 +3430,10 @@ async function loadUserFont(file) {
     const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
-    // 앱을 끄지 않고 다시 화면으로 돌아오기만 해도 새 버전이 있는지 확인해요 (12시간에 한 번까지. 앱을 새로 열 때는 늘 확인해요)
+    // 앱을 끄지 않고 다시 화면으로 돌아오기만 해도 새 버전이 있는지 확인해요 (작은 파일 하나 비교라 가벼워요. 1분 안에 또 돌아오면 건너뛰어요)
     let lastCheck = Date.now();
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 12 * 3600 * 1000) return;
+      if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 60000) return;
       lastCheck = Date.now();
       navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
     });
