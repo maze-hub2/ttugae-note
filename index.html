@@ -509,6 +509,8 @@ mark{background:#ffe08a;color:inherit;border-radius:4px;padding:0 2px}
 .rc .rce{font-size:26px}.rc small{color:var(--muted);font-size:13px}
 .rc b{font-weight:normal;font-size:19px;line-height:1.25;color:var(--accent);word-break:keep-all;overflow-wrap:anywhere}
 .rc p{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.35}
+.rc.wide{margin-bottom:10px}
+.rc.lock{background:rgba(255,255,255,.45);border:1.5px dashed #d6cdea}.rc.lock b{color:var(--muted);letter-spacing:2px}
 .rc:has(.chart){grid-column:1/-1}
 .rcfins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rcfin{display:flex;flex-direction:column;gap:2px}
@@ -560,7 +562,7 @@ mark{background:#ffe08a;color:inherit;border-radius:4px;padding:0 2px}
 <script>
 try { if (localStorage.getItem('knitpub-basefont') === 'jua') document.documentElement.style.setProperty('--font', `'Jua', -apple-system, "Apple SD Gothic Neo", sans-serif`); } catch (e) {}
 'use strict';
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const MAKER = '@wool_bong';
 const CONTACT = ''; // 연락받을 주소를 적으면 앱 정보에 보여요 (예: 메일 주소나 구글 폼 링크). 비워 두면 안 보여요.
 const NOTICE = `<ul class="nlist2">
@@ -1228,10 +1230,10 @@ const secStats = cards => ({
   draw(x, X, Y, W) {
     cards.forEach((c, i) => {
       const cw = (W - 20) / 2, cx = X + i * (cw + 20);
-      ixRound(x, cx, Y, cw, 244, 34, '#fff');
+      ixRound(x, cx, Y, cw, 244, 34, c.lock ? 'rgba(255,255,255,.5)' : '#fff');
       ixText(x, c.e, 42, IC.ink, cx + 30, Y + 62);
       ixText(x, c.t, 26, IC.mut, cx + 30, Y + 104);
-      ixText(x, c.b, ixFit(x, c.b, 40, cw - 60), IC.acc, cx + 30, Y + 154);
+      ixText(x, c.b, ixFit(x, c.b, 40, cw - 60), c.lock ? IC.mut : IC.acc, cx + 30, Y + 154);
       ixWrap(x, c.s || '', 24, cw - 60, 2).forEach((l, j) => ixText(x, l, 24, IC.mut, cx + 30, Y + 192 + j * 30));
     });
   },
@@ -1378,7 +1380,7 @@ async function viewReport(ym) {
 
 /* ---------- 연간 뜨개 리캡 ---------- */
 async function computeRecap(Y) {
-  const [ss, ps, ys, ns] = await Promise.all([DB.all('sessions'), DB.all('projects'), DB.all('yarns'), DB.all('needles')]);
+  const [ss, ps, ys, ns, st] = await Promise.all([DB.all('sessions'), DB.all('projects'), DB.all('yarns'), DB.all('needles'), getSettings()]);
   const t0 = new Date(Y, 0, 1).getTime(), t1 = new Date(Y + 1, 0, 1).getTime(), yk = String(Y);
   const segs = segsIn(ss, ps, t0, t1), total = segSum(segs), dm = dayMapOf(segs);
   const keys = Object.keys(dm).filter(k => dm[k] > 0).sort();
@@ -1433,6 +1435,7 @@ async function computeRecap(Y) {
     topProject, topYarn, topNeedle, longest, shortest,
     priciest: pricey ? { label: shortYarn(pricey), price: +pricey.price, shop: pricey.shop || '' } : null,
     newYarns: ys.filter(y => y.createdAt && new Date(y.createdAt).getFullYear() === Y).length,
+    goalMin: st.goalMin, goalDays: keys.filter(k => dm[k] >= st.goalMin * 60000).length,
     yarnM: Math.round(yarnM), yarnG: Math.round(yarnG), yarnBalls: Math.round(yarnBalls * 10) / 10, missM,
     flexP: cost[0] || null, thriftP: cost.length > 1 && cost[cost.length - 1].won < cost[0].won ? cost[cost.length - 1] : null,
     finished: finList,
@@ -1462,11 +1465,26 @@ async function viewRecapList() {
   ${list.some(r => r.year === Y) ? '' : `<a class="btn ghost block" href="#/recap/preview" style="margin-top:6px">👀 ${Y}년 리캡 미리보기 (지금까지)</a>`}`;
 }
 const num = v => Number(v).toLocaleString('ko-KR');
-// 운동장(400m 트랙) 몇 바퀴인지로 길이를 느껴 보게 해요
-const yarnSub = d => {
-  const laps = d.yarnM / 400, lap = laps >= 10 ? Math.round(laps) : Math.round(laps * 10) / 10;
-  return `${d.yarnBalls}볼${d.yarnG ? ` · 약 ${num(d.yarnG)}g` : ''} · 운동장 ${lap}바퀴${d.missM ? ' (길이를 적은 실만 셌어요)' : ''}`;
-};
+// 뜨개인 밈: 1광수 = 이광수 키 190cm
+const yarnSub = d => `${d.yarnBalls}볼${d.yarnG ? ` · 약 ${num(d.yarnG)}g` : ''} · 이광수 ${num(Math.round(d.yarnM / 1.9))}명을 쌓은 길이${d.missM ? ' (길이를 적은 실만 셌어요)' : ''}`;
+// 리캡 카드 12칸 (화면과 이미지가 같은 목록을 써요). 아직 못 채운 칸은 무엇인지 숨기고 잠가 둬요.
+const LOCK_LINES = ['조금 더 뜨다 보면 열려요', '무엇일지는 아직 비밀이에요 🤫', '내년엔 열 수 있을까요?', '바늘을 더 들면 열려요', '열쇠는 다음 코에 있어요', '언젠가 열릴 거예요 🧶'];
+function recapItems(d) {
+  return [
+    d.longestDay && { e: '⏳', t: '가장 길게 뜬 날', b: md(d.longestDay.date), s: `${hm(d.longestDay.ms)} 동안 바늘을 놓지 않았어요` },
+    d.streak && d.streak.n > 1 && { e: '🔥', t: '최장 연속 기록', b: `${d.streak.n}일 연속`, s: `${md(d.streak.from)} ~ ${md(d.streak.to)}` },
+    d.peakHour >= 0 && { e: TOD(d.peakHour).e, t: '나는', b: `${TOD(d.peakHour).t} 뜨개러`, s: `주로 ${d.peakHour}시쯤, ${WDN[d.topWeekday]}요일에 가장 많이 떴어요` },
+    d.goalDays > 0 && { e: '🎯', t: '하루 목표를 채운 날', b: `${d.goalDays}일`, s: `하루 ${hm(d.goalMin * 60000).replace(/ 0분$/, "")} 넘게 뜬 날이에요` },
+    d.topProject && { e: '💜', t: '가장 오래 붙잡은 프로젝트', b: d.topProject.name, s: `올해 ${hm(d.topProject.ms)}을 함께했어요` },
+    d.topYarn && { e: '🧶', t: '가장 많이 쓴 실', b: d.topYarn.label, s: `${d.topYarn.balls ? d.topYarn.balls + '볼 · ' : ''}프로젝트 ${d.topYarn.n}개에 썼어요` },
+    d.topNeedle && { e: '🪡', t: '가장 많이 쓴 바늘', b: d.topNeedle.label, s: `프로젝트 ${d.topNeedle.n}개에 썼어요` },
+    d.yarnM > 0 && { e: '🧵', t: '올해 쓴 실', b: `${num(d.yarnM)}m`, s: yarnSub(d) },
+    d.longest && { e: '🐢', t: '가장 오래 걸린 프로젝트', b: d.longest.name, s: `시작부터 완성까지 ${d.longest.days}일` },
+    d.shortest && d.longest && d.shortest.id !== d.longest.id && { e: '🐇', t: '가장 빨리 끝낸 프로젝트', b: d.shortest.name, s: `단 ${d.shortest.days}일 만에 완성!` },
+    d.flexP && { e: '💸', t: '가장 플렉스한 작품', b: d.flexP.name, s: `실값 ${won(d.flexP.won)} · ${d.flexP.balls}볼` },
+    d.thriftP && { e: '🪙', t: '가성비 최고 작품', b: d.thriftP.name, s: `실값 ${won(d.thriftP.won)}으로 완성 · ${d.thriftP.balls}볼` },
+  ].map((c, i) => c || { lock: true, e: '🔒', t: '아직 열리지 않은 리캡', b: '? ? ?', s: LOCK_LINES[i % LOCK_LINES.length] });
+}
 async function viewRecap(arg) {
   const preview = arg === 'preview';
   let d, saved = null;
@@ -1476,22 +1494,9 @@ async function viewRecap(arg) {
   const ph = async ids => (await Promise.all(ids.map(async id => { const u = await fileURL(id); return u ? `<img src="${u}" alt="">` : ''; }))).join('');
   const fins = await Promise.all(d.finished.map(async f => `<div class="rcfin"><div class="rcph">${await ph(f.photos) || `<span style="background:${f.color}">🧶</span>`}</div>
     <b>${esc(f.name)}</b><small>${f.days ? `${f.days}일 · ` : ''}${hm(f.ms)} · ${dotDate(f.end).slice(5)} 완성</small></div>`));
-  const card = (e, t, big, sub) => `<section class="rc"><span class="rce">${e}</span><small>${t}</small><b>${big}</b>${sub ? `<p>${sub}</p>` : ''}</section>`;
-  const cards = [
-    d.longestDay && card('⏳', '가장 길게 뜬 날', `${md(d.longestDay.date)}`, `${hm(d.longestDay.ms)} 동안 바늘을 놓지 않았어요`),
-    d.streak && d.streak.n > 1 && card('🔥', '최장 연속 기록', `${d.streak.n}일 연속`, `${md(d.streak.from)} ~ ${md(d.streak.to)}`),
-    d.topMonth >= 0 && `<section class="rc"><span class="rce">📈</span><small>가장 많이 뜬 달</small><b>${d.topMonth + 1}월</b>${svgBars(d.monthly, { h: 90, labels: [[0, '1'], [5, '6'], [11, '12']], hi: d.topMonth })}</section>`,
-    d.peakHour >= 0 && card(TOD(d.peakHour).e, '나는', `${TOD(d.peakHour).t} 뜨개러`, `주로 ${d.peakHour}시쯤, ${WDN[d.topWeekday]}요일에 가장 많이 떴어요`),
-    d.topYarn && card('🧶', '가장 많이 쓴 실', esc(d.topYarn.label), `${d.topYarn.balls ? `${d.topYarn.balls}볼 · ` : ''}프로젝트 ${d.topYarn.n}개에 썼어요`),
-    d.topNeedle && card('🪡', '가장 많이 쓴 바늘', esc(d.topNeedle.label), `프로젝트 ${d.topNeedle.n}개에 썼어요`),
-    d.topProject && card('💜', '가장 오래 붙잡은 프로젝트', esc(d.topProject.name), `올해 ${hm(d.topProject.ms)}을 함께했어요`),
-    d.longest && card('🐢', '가장 오래 걸린 프로젝트', esc(d.longest.name), `시작부터 완성까지 ${d.longest.days}일`),
-    d.shortest && d.longest && d.shortest.id !== d.longest.id && card('🐇', '가장 빨리 끝낸 프로젝트', esc(d.shortest.name), `단 ${d.shortest.days}일 만에 완성!`),
-    d.yarnM > 0 && card('🧵', '올해 쓴 실', `${num(d.yarnM)}m`, yarnSub(d)),
-    d.flexP && card('💸', '가장 플렉스한 작품', esc(d.flexP.name), `실값 ${won(d.flexP.won)} · ${d.flexP.balls}볼`),
-    d.thriftP && card('🪙', '가성비 최고 작품', esc(d.thriftP.name), `실값 ${won(d.thriftP.won)}으로 완성 · ${d.thriftP.balls}볼`),
-    !d.flexP && d.priciest && card('💎', '가장 비싸게 산 실', esc(d.priciest.label), `1볼 ${won(d.priciest.price)}${d.priciest.shop ? ` · ${esc(d.priciest.shop)}` : ''}`),
-  ].filter(Boolean);
+  const items = recapItems(d);
+  const opened = items.filter(c => !c.lock).length;
+  const cards = items.map(c => `<section class="rc${c.lock ? ' lock' : ''}"><span class="rce">${c.e}</span><small>${c.t}</small><b>${esc(c.b)}</b>${c.s ? `<p>${esc(c.s)}</p>` : ''}</section>`);
   app.innerHTML = `
   ${preview ? '<p class="banner" style="margin-bottom:10px">👀 미리보기예요. 12월 31일에 확정된 리캡이 만들어져 보관돼요.</p>' : ''}
   <section class="rhero recap"><small>${d.year}년, 나의 뜨개</small><div class="rbig">${hm(d.totalMs)}</div>
@@ -1499,6 +1504,8 @@ async function viewRecap(arg) {
     <div class="rtiles in">
       <div><small>시작</small><b>${d.startedN}개</b></div><div><small>완성</small><b>${d.finishedN}개</b></div>
       <div><small>뜬 단수</small><b>${d.rows}단</b></div><div><small>새로 들인 실</small><b>${d.newYarns}종</b></div></div></section>
+  ${d.topMonth >= 0 ? `<section class="rc wide"><span class="rce">📈</span><small>가장 많이 뜬 달</small><b>${d.topMonth + 1}월</b>${svgBars(d.monthly, { h: 90, labels: [[0, '1'], [5, '6'], [11, '12']], hi: d.topMonth })}</section>` : ''}
+  <p class="muted small" style="margin:2px 4px 8px">🗝 열린 리캡 ${opened} / ${items.length}</p>
   <div class="rcs">${cards.join('')}</div>
   <section class="card rcard"><h3>🎉 올해 완성한 작품 ${d.finished.length ? `<small class="muted">${d.finished.length}개</small>` : ''}</h3>
     ${fins.length ? `<div class="rcfins">${fins.join('')}</div><p class="muted small" style="margin:8px 0 0">프로젝트 사진에서 ★로 고른 완성 사진이 나와요.</p>` : '<p class="muted small" style="margin:0">올해 완성한 프로젝트가 아직 없어요.</p>'}
@@ -1506,20 +1513,7 @@ async function viewRecap(arg) {
   <button class="btn block" id="rsave" style="margin-top:4px">🖼 이미지로 저장</button>
   ${saved ? `<p class="muted small center">${new Date(saved.createdAt).toLocaleDateString('ko-KR')}에 만든 리캡이에요${saved.final ? '' : ' · 해가 바뀌면 한 번 더 확정돼요'}</p>` : ''}`;
   $('#rsave').onclick = () => saveImagesFlow(`뜨개리캡-${d.year}`, () => {
-    const st = [
-      d.longestDay && { e: '⏳', t: '가장 길게 뜬 날', b: md(d.longestDay.date), s: `${hm(d.longestDay.ms)} 동안 바늘을 놓지 않았어요` },
-      d.streak && d.streak.n > 1 && { e: '🔥', t: '최장 연속 기록', b: `${d.streak.n}일 연속`, s: `${md(d.streak.from)} ~ ${md(d.streak.to)}` },
-      d.peakHour >= 0 && { e: TOD(d.peakHour).e, t: '나는', b: `${TOD(d.peakHour).t} 뜨개러`, s: `주로 ${d.peakHour}시쯤, ${WDN[d.topWeekday]}요일에 가장 많이` },
-      d.topProject && { e: '💜', t: '가장 오래 붙잡은 프로젝트', b: d.topProject.name, s: `올해 ${hm(d.topProject.ms)}을 함께했어요` },
-      d.topYarn && { e: '🧶', t: '가장 많이 쓴 실', b: d.topYarn.label, s: `${d.topYarn.balls ? d.topYarn.balls + '볼 · ' : ''}프로젝트 ${d.topYarn.n}개` },
-      d.topNeedle && { e: '🪡', t: '가장 많이 쓴 바늘', b: d.topNeedle.label, s: `프로젝트 ${d.topNeedle.n}개에 썼어요` },
-      d.longest && { e: '🐢', t: '가장 오래 걸린 프로젝트', b: d.longest.name, s: `시작부터 완성까지 ${d.longest.days}일` },
-      d.shortest && d.longest && d.shortest.id !== d.longest.id && { e: '🐇', t: '가장 빨리 끝낸 프로젝트', b: d.shortest.name, s: `단 ${d.shortest.days}일 만에 완성!` },
-      d.yarnM > 0 && { e: '🧵', t: '올해 쓴 실', b: `${num(d.yarnM)}m`, s: yarnSub(d) },
-      d.flexP && { e: '💸', t: '가장 플렉스한 작품', b: d.flexP.name, s: `실값 ${won(d.flexP.won)} · ${d.flexP.balls}볼` },
-      d.thriftP && { e: '🪙', t: '가성비 최고 작품', b: d.thriftP.name, s: `실값 ${won(d.thriftP.won)}으로 완성 · ${d.thriftP.balls}볼` },
-      !d.flexP && d.priciest && { e: '💎', t: '가장 비싸게 산 실', b: d.priciest.label, s: `1볼 ${won(d.priciest.price)}${d.priciest.shop ? ' · ' + d.priciest.shop : ''}` },
-    ].filter(Boolean);
+    const st = recapItems(d);
     const secs = [secHero(`${d.year}년, 나의 뜨개`, hm(d.totalMs), `${d.knitDays}일 동안 바늘을 들었어요`, '', [['시작', `${d.startedN}개`], ['완성', `${d.finishedN}개`], ['뜬 단수', `${d.rows}단`], ['새로 들인 실', `${d.newYarns}종`]])];
     if (d.topMonth >= 0) secs.push(secCard(`📈 가장 많이 뜬 달 · ${d.topMonth + 1}월`, 220, ixBars(d.monthly, d.monthly.map((_, i) => [i, String(i + 1)]), d.topMonth)));
     for (let i = 0; i < st.length; i += 2) secs.push(secStats(st.slice(i, i + 2)));
