@@ -209,13 +209,14 @@ dl.info dt{color:var(--muted)}dl.info dd{margin:0;white-space:pre-wrap;word-brea
 .seg{display:flex;background:var(--chip);border-radius:14px;padding:3px;margin-bottom:12px}
 .seg a{flex:1;text-align:center;padding:8px;border-radius:12px;text-decoration:none;color:var(--muted)}
 .seg a.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.seg.fseg{margin:6px 0 0}
 .item{display:flex;align-items:center;gap:12px}
 .item .th{width:52px;height:52px;font-size:24px;background-color:var(--chip)}
 .item .mid{flex:1}
 .item .t{font-size:18px}
 .qty{display:flex;align-items:center;gap:6px}
 .qty button{width:34px;height:34px;border-radius:10px;border:0;background:var(--chip);font-size:18px}
-.qty b{min-width:26px;text-align:center}
+.qty b small{font-size:12px;margin-left:1px;color:var(--muted)}.qty b{min-width:26px;text-align:center}
 .wchips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 14px}
 .wchips .chip{padding:9px 14px;font-size:15px;background:#f5f1fa}
 .wchips .chip.on{background:var(--accent);color:#fff}
@@ -277,6 +278,18 @@ h2{font-size:19px;margin:0 0 6px}
 .note ul{margin:0;padding-left:18px}
 /* 시트 */
 #sheet{position:fixed;inset:0;z-index:20;display:none}
+#sheet .panel.white{background:#fff}
+.upn .grab{width:40px;height:4px;border-radius:2px;background:#CECBF6;margin:-6px auto 16px}
+.upn .vb{display:inline-block;font-size:13px;padding:3px 11px;border-radius:999px;background:#EEEDFE;color:#3C3489}
+.upn h3{font-size:24px;color:#26215C;margin:8px 0 16px}
+.upn .sec{font-size:14px;color:#534AB7;margin:0 0 10px}
+.upn .it{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.upn .ic{width:36px;height:36px;flex:none;border-radius:12px;background:#EEEDFE;color:#534AB7;display:flex;align-items:center;justify-content:center}
+.upn .ic svg{width:19px;height:19px}
+.upn .it b{display:block;font-weight:normal;font-size:16px;color:#26215C;line-height:1.3}
+.upn .it small{display:block;font-size:13.5px;color:#534AB7;line-height:1.35;margin-top:2px}
+.upn hr{border:0;border-top:1.5px dashed #CECBF6;margin:6px 0 14px}
+.upn .btn{margin-top:8px}
 #sheet.on{display:block}
 #sheet .bg{position:absolute;inset:0;background:rgba(40,30,60,.38)}
 #sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto}
@@ -562,7 +575,7 @@ mark{background:#ffe08a;color:inherit;border-radius:4px;padding:0 2px}
 <script>
 try { if (localStorage.getItem('knitpub-basefont') === 'jua') document.documentElement.style.setProperty('--font', `'Jua', -apple-system, "Apple SD Gothic Neo", sans-serif`); } catch (e) {}
 'use strict';
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 const MAKER = '@wool_bong';
 const CONTACT = ''; // 연락받을 주소를 적으면 앱 정보에 보여요 (예: 메일 주소나 구글 폼 링크). 비워 두면 안 보여요.
 const NOTICE = `<ul class="nlist2">
@@ -851,8 +864,11 @@ function openSheet(html, onBg) {
 function closeSheet() { const sh = $('#sheet'); if (document.activeElement && sh.contains(document.activeElement)) document.activeElement.blur(); sh.classList.remove('on'); sh.innerHTML = ''; unlockScroll(); }
 function formSheet(title, fields, values = {}, opts = {}) {
   return new Promise(resolve => {
+    let U = values.unit === 'cone' ? '콘' : '볼';
+    const lab = t => esc(t).replace(/\{u\}/g, `<span class="uL">${U}</span>`);
     const body = fields.map(f => {
-      const v = values[f.k] ?? '';
+      const v = values[f.k] ?? f.def ?? '';
+      if (f.type === 'seg') return `<div class="fld"><span>${esc(f.label)}</span><div class="seg fseg">${f.options.map(o => `<a href="javascript:void 0" data-sk="${f.k}" data-sv="${esc(o.v)}" data-st="${esc(o.t)}" class="${o.v === v ? 'on' : ''}">${esc(o.t)}</a>`).join('')}</div><input type="hidden" name="${f.k}" value="${esc(v)}"></div>`;
       if (f.type === 'toggle') return `<label class="tgl"><span>${esc(f.label)}${f.hint ? `<small class="muted" style="display:block;font-size:14px">${esc(f.hint)}</small>` : ''}</span><span class="sw"><input type="checkbox" name="${f.k}" ${v ? 'checked' : ''}><i></i></span></label>`;
       let inp;
       if (f.type === 'select') inp = `<select name="${f.k}">${f.options.map(o => { const ov = typeof o === 'object' ? o.v : o, ot = typeof o === 'object' ? o.t : o; return `<option value="${esc(ov)}" ${ov === v ? 'selected' : ''}>${esc(ot)}</option>`; }).join('')}</select>`;
@@ -860,7 +876,7 @@ function formSheet(title, fields, values = {}, opts = {}) {
       else if (f.type === 'file') inp = `<input type="file" name="${f.k}" accept="${f.accept || ''}">`;
       else inp = `<input name="${f.k}" type="${f.type === 'number' ? 'text' : (f.type || 'text')}" ${f.type === 'number' ? 'inputmode="decimal"' : ''} value="${esc(v)}" placeholder="${esc(f.placeholder || '')}">`;
       if (f.chips) inp = `<div class="wchips sm qpick">${f.chips.map(c => `<button type="button" class="chip ${c === v ? 'on' : ''}" data-qk="${f.k}" data-qv="${esc(c)}">${esc(c)}</button>`).join('')}</div>` + inp;
-      return `<label class="fld"><span>${esc(f.label)}</span>${inp}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</label>`;
+      return `<label class="fld"><span>${lab(f.label)}</span>${inp}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</label>`;
     }).join('');
     openSheet(`<h3>${esc(title)}</h3>${opts.desc ? `<p class="muted small" style="margin-top:-4px">${esc(opts.desc)}</p>` : ''}<form id="sf">${body}<div class="sbtns">${opts.del ? '<button type="button" class="danger-t" id="sdel">삭제</button>' : ''}<span style="flex:1"></span><button type="button" class="btn ghost" id="scancel">취소</button><button class="btn" type="submit">${opts.ok || '저장'}</button></div></form>`, () => resolve(null));
     const form = $('#sf');
@@ -878,6 +894,11 @@ function formSheet(title, fields, values = {}, opts = {}) {
       done({ values: out });
     };
     $('#scancel').onclick = () => done(null);
+    $$('#sheet [data-sk]').forEach(a => a.onclick = e => {
+      e.preventDefault(); $(`#sf [name="${a.dataset.sk}"]`).value = a.dataset.sv;
+      $$(`#sheet [data-sk="${a.dataset.sk}"]`).forEach(x => x.classList.toggle('on', x === a));
+      if (a.dataset.sk === 'unit') $$('#sheet .uL').forEach(x => x.textContent = a.dataset.st);
+    });
     $$('#sheet [data-qk]').forEach(b => b.onclick = () => {
       const el = $(`#sf [name="${b.dataset.qk}"]`); el.value = b.dataset.qv;
       $$(`#sheet [data-qk="${b.dataset.qk}"]`).forEach(x => x.classList.toggle('on', x === b));
@@ -1078,6 +1099,35 @@ function showWelcome() {
     <p class="muted small" style="margin:4px 0 12px">이 안내는 백업 탭 맨 아래 "앱 정보"에서 다시 볼 수 있어요.</p>
     <button class="btn block" id="wok">시작하기</button>`);
   $('#wok').onclick = async () => { await DB.put('meta', { id: 'welcome', at: Date.now() }); closeSheet(); };
+}
+
+/* ================= 업데이트 소식 (새 기능이 생긴 업데이트 뒤 처음 열 때 한 번만) ================= */
+// 아이콘: Tabler Icons (MIT License, Copyright (c) 2020-2026 Paweł Kuna) — https://tabler.io/icons
+// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+const UPD_ICON = {"box": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5\"/><path d=\"M12 12l8 -4.5\"/><path d=\"M12 12l0 9\"/><path d=\"M12 12l-8 -4.5\"/></svg>", "calc": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -14\"/><path d=\"M8 8a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1l0 -1\"/><path d=\"M8 14l0 .01\"/><path d=\"M12 14l0 .01\"/><path d=\"M16 14l0 .01\"/><path d=\"M8 17l0 .01\"/><path d=\"M12 17l0 .01\"/><path d=\"M16 17l0 .01\"/></svg>", "scale": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 20l10 0\"/><path d=\"M6 6l6 -1l6 1\"/><path d=\"M12 3l0 17\"/><path d=\"M9 12l-3 -6l-3 6a3 3 0 0 0 6 0\"/><path d=\"M21 12l-3 -6l-3 6a3 3 0 0 0 6 0\"/></svg>", "tag": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3\"/></svg>", "lock": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6\"/><path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0\"/><path d=\"M8 11v-4a4 4 0 1 1 8 0v4\"/></svg>", "coin": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1\"/><path d=\"M12 7v10\"/></svg>", "target": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0\"/><path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/></svg>", "pin": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4\"/><path d=\"M9 15l-4.5 4.5\"/><path d=\"M14.5 4l5.5 5.5\"/></svg>", "photo": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 8h.01\"/><path d=\"M12.5 21h-6.5a3 3 0 0 1 -3 -3v-12a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v6.5\"/><path d=\"M3 16l5 -5c.928 -.893 2.072 -.893 3 0l4 4\"/><path d=\"M14 14l1 -1c.653 -.629 1.413 -.815 2.13 -.559\"/><path d=\"M19 16v6\"/><path d=\"M22 19l-3 3l-3 -3\"/></svg>"};
+// 소식을 띄우고 싶은 업데이트에서만 id를 바꿔요. (작은 수정에서는 그대로 두면 안 떠요)
+const UPDATE_NOTE = {
+  id: 'n1',
+  now: [['box', '실 재고에 콘 단위', '볼과 콘 중에 골라서 적어요'], ['calc', '리캡 새 카드, 하루 최다 단수', '하루에 가장 많이 뜬 단수를 보여 줘요'], ['scale', '완성작에 쓴 실, 길이와 무게', '몇 광수인지, 귤 몇 개 무게인지 알려 줘요']],
+  before: [['tag', '내 닉네임', '리포트·리캡 이미지에 by 닉네임이 들어가요'], ['lock', '리캡 12칸과 숨겨진 리캡', '아직 못 연 칸은 비밀로 잠겨 있어요'], ['coin', '플렉스 작품과 가성비 작품', '작품마다 쓴 실값을 계산해요'],
+    ['target', '하루 목표를 채운 날', '목표를 채운 날이 며칠인지 세어 줘요'], ['pin', '할 일 빠른 선택', '늘림·줄임·마지막 단을 한 번에 골라요'], ['photo', '사진 용량 줄이기', '백업 탭 저장 공간 정리에서 예전 사진도 줄여요']],
+};
+async function checkUpdateNote(isNew) {
+  const seen = await DB.get('meta', 'updnote');
+  if (seen && seen.v === UPDATE_NOTE.id) return;
+  // 처음 설치한 사람에게는 띄우지 않고 지금 소식을 본 것으로 해 둬요
+  if (isNew) return DB.put('meta', { id: 'updnote', v: UPDATE_NOTE.id });
+  setTimeout(showUpdateNote, 500);
+}
+function showUpdateNote() {
+  const row = ([k, t, d]) => `<div class="it"><span class="ic">${UPD_ICON[k]}</span><div><b>${t}</b><small>${d}</small></div></div>`;
+  const mark = () => DB.put('meta', { id: 'updnote', v: UPDATE_NOTE.id, at: Date.now() });
+  openSheet(`<div class="upn"><div class="grab"></div><span class="vb">v${VERSION} 업데이트</span><h3>새로워졌어요</h3>
+    <p class="sec">이번에 새로 생겼어요</p>${UPDATE_NOTE.now.map(row).join('')}
+    ${UPDATE_NOTE.before.length ? `<hr><p class="sec">지난번에 이런 것도 생겼어요</p>${UPDATE_NOTE.before.map(row).join('')}` : ''}
+    <button class="btn block" id="updok">확인했어요</button></div>`, mark);
+  $('#sheet .panel').classList.add('white');
+  $('#updok').onclick = () => { mark(); closeSheet(); };
 }
 
 /* ================= 월간 리포트 · 연간 리캡 ================= */
@@ -1410,20 +1460,33 @@ async function computeRecap(Y) {
   for (const p of active) for (const id of p.needleIds || []) { const o = nu[id] = nu[id] || { n: 0, ms: 0 }; o.n++; o.ms += perP[p.id] || 0; }
   const nTop = Object.entries(nu).filter(([id]) => ns.some(n => n.id === id && n.cat !== '케이블')).sort((a, b) => b[1].n - a[1].n || b[1].ms - a[1].ms)[0];
   const topNeedle = nTop ? { label: shortNeedle(ns.find(n => n.id === nTop[0])), ...nTop[1] } : null;
-  // 올해 쓴 실 길이 · 프로젝트별 실값 (프로젝트에 적은 볼 수 × 실 재고의 1볼 길이·무게·금액)
-  let yarnM = 0, yarnG = 0, yarnBalls = 0, missM = false; const cost = [];
+  // 올해 완성작에 쓴 실 길이·무게 (완성작에 적은 볼·콘 수 × 실 재고의 1볼·1콘 길이·무게)
+  let yarnM = 0, yarnG = 0, yarnBalls = 0, yarnCones = 0, missM = false, missG = false;
+  for (const p of fin) for (const u of p.yarnUses || []) {
+    const y = ys.find(x => x.id === u.yarnId), n = +u.balls || 0; if (!y || !n) continue;
+    if (yU(y) === '콘') yarnCones += n; else yarnBalls += n;
+    if (+y.meters > 0) yarnM += n * y.meters; else missM = true;
+    if (+y.grams > 0) yarnG += n * y.grams; else missG = true;
+  }
+  // 프로젝트별 실값 (올해 뜬 작품 전체)
+  const cost = [];
   for (const p of active) {
-    let c = 0, b = 0, priced = false;
+    let c = 0, b = 0, k = 0, priced = false;
     for (const u of p.yarnUses || []) {
       const y = ys.find(x => x.id === u.yarnId), n = +u.balls || 0; if (!y || !n) continue;
-      yarnBalls += n; b += n;
-      if (+y.meters > 0) yarnM += n * y.meters; else missM = true;
-      if (+y.grams > 0) yarnG += n * y.grams;
+      if (yU(y) === '콘') k += n; else b += n;
       if (+y.price > 0) { c += n * y.price; priced = true; }
     }
-    if (priced) cost.push({ name: p.name, won: Math.round(c), balls: Math.round(b * 10) / 10 });
+    if (priced) cost.push({ name: p.name, won: Math.round(c), qty: qtyStr(b, k) });
   }
   cost.sort((a, b) => b.won - a.won);
+  // 하루 최다 단수: 날짜마다 작품별로 뜬 단수를 세서 가장 많은 날
+  let maxRow = null;
+  for (const p of ps) for (const [k, v] of Object.entries(p.rowLog || {})) {
+    if (!inYear(k)) continue;
+    const n = Object.values(v).reduce((a, [f, t]) => a + Math.max(0, t - f), 0);
+    if (n > 0 && (!maxRow || n > maxRow.n)) maxRow = { date: k, n, name: p.name };
+  }
   // 가장 비싸게 산 실: 올해 들였거나 올해 프로젝트에 쓴 실 가운데 1볼 금액이 가장 높은 실
   const usedIds = new Set(Object.keys(yu));
   const pricey = ys.filter(y => +y.price > 0 && ((y.createdAt && new Date(y.createdAt).getFullYear() === Y) || usedIds.has(y.id))).sort((a, b) => b.price - a.price)[0];
@@ -1436,7 +1499,7 @@ async function computeRecap(Y) {
     priciest: pricey ? { label: shortYarn(pricey), price: +pricey.price, shop: pricey.shop || '' } : null,
     newYarns: ys.filter(y => y.createdAt && new Date(y.createdAt).getFullYear() === Y).length,
     goalMin: st.goalMin, goalDays: keys.filter(k => dm[k] >= st.goalMin * 60000).length,
-    yarnM: Math.round(yarnM), yarnG: Math.round(yarnG), yarnBalls: Math.round(yarnBalls * 10) / 10, missM,
+    yarnM: Math.round(yarnM), yarnG: Math.round(yarnG), yarnBalls: Math.round(yarnBalls * 10) / 10, yarnCones: Math.round(yarnCones * 10) / 10, missM, missG, maxRow,
     flexP: cost[0] || null, thriftP: cost.length > 1 && cost[cost.length - 1].won < cost[0].won ? cost[cost.length - 1] : null,
     finished: finList,
   };
@@ -1465,8 +1528,9 @@ async function viewRecapList() {
   ${list.some(r => r.year === Y) ? '' : `<a class="btn ghost block" href="#/recap/preview" style="margin-top:6px">👀 ${Y}년 리캡 미리보기 (지금까지)</a>`}`;
 }
 const num = v => Number(v).toLocaleString('ko-KR');
-// 뜨개인 밈: 1광수 = 이광수 키 190cm
-const yarnSub = d => `${d.yarnBalls}볼${d.yarnG ? ` · 약 ${num(d.yarnG)}g` : ''} · 이광수 ${num(Math.round(d.yarnM / 1.9))}명을 쌓은 길이${d.missM ? ' (길이를 적은 실만 셌어요)' : ''}`;
+// 뜨개인 밈: 1광수 = 이광수 키 190cm / 무게는 귤 1개 = 100g
+const lenSub = d => `${qtyStr(d.yarnBalls, d.yarnCones || 0)} · ${num(Math.round(d.yarnM / 1.9))}광수${d.missM ? ' (길이를 적은 실만 셌어요)' : ''}`;
+const wtSub = d => { const n = d.yarnG / 100; return `귤 ${n >= 10 ? num(Math.round(n)) : Math.round(n * 10) / 10}개 무게${d.missG ? ' (무게를 적은 실만 셌어요)' : ''}`; };
 // 리캡 카드 12칸 (화면과 이미지가 같은 목록을 써요). 아직 못 채운 칸은 무엇인지 숨기고 잠가 둬요.
 const LOCK_LINES = ['조금 더 뜨다 보면 열려요', '무엇일지는 아직 비밀이에요 🤫', '내년엔 열 수 있을까요?', '바늘을 더 들면 열려요', '열쇠는 다음 코에 있어요', '언젠가 열릴 거예요 🧶'];
 function recapItems(d) {
@@ -1475,14 +1539,14 @@ function recapItems(d) {
     d.streak && d.streak.n > 1 && { e: '🔥', t: '최장 연속 기록', b: `${d.streak.n}일 연속`, s: `${md(d.streak.from)} ~ ${md(d.streak.to)}` },
     d.peakHour >= 0 && { e: TOD(d.peakHour).e, t: '나는', b: `${TOD(d.peakHour).t} 뜨개러`, s: `주로 ${d.peakHour}시쯤, ${WDN[d.topWeekday]}요일에 가장 많이 떴어요` },
     d.goalDays > 0 && { e: '🎯', t: '하루 목표를 채운 날', b: `${d.goalDays}일`, s: `하루 ${hm(d.goalMin * 60000).replace(/ 0분$/, "")} 넘게 뜬 날이에요` },
-    d.topProject && { e: '💜', t: '가장 오래 붙잡은 프로젝트', b: d.topProject.name, s: `올해 ${hm(d.topProject.ms)}을 함께했어요` },
-    d.topYarn && { e: '🧶', t: '가장 많이 쓴 실', b: d.topYarn.label, s: `${d.topYarn.balls ? d.topYarn.balls + '볼 · ' : ''}프로젝트 ${d.topYarn.n}개에 썼어요` },
     d.topNeedle && { e: '🪡', t: '가장 많이 쓴 바늘', b: d.topNeedle.label, s: `프로젝트 ${d.topNeedle.n}개에 썼어요` },
-    d.yarnM > 0 && { e: '🧵', t: '올해 쓴 실', b: `${num(d.yarnM)}m`, s: yarnSub(d) },
+    d.maxRow && { e: '🧮', t: '하루 최다 단수', b: `${num(d.maxRow.n)}단`, s: `${md(d.maxRow.date)} · ${d.maxRow.name}` },
+    d.yarnM > 0 && { e: '🧵', t: '올해 완성작에 쓴 실', b: `${num(d.yarnM)}m`, s: lenSub(d) },
+    d.yarnG > 0 && { e: '⚖️', t: '올해 완성작에 쓴 실 무게', b: d.yarnG >= 1000 ? `${Math.round(d.yarnG / 100) / 10}kg` : `${num(d.yarnG)}g`, s: wtSub(d) },
     d.longest && { e: '🐢', t: '가장 오래 걸린 프로젝트', b: d.longest.name, s: `시작부터 완성까지 ${d.longest.days}일` },
     d.shortest && d.longest && d.shortest.id !== d.longest.id && { e: '🐇', t: '가장 빨리 끝낸 프로젝트', b: d.shortest.name, s: `단 ${d.shortest.days}일 만에 완성!` },
-    d.flexP && { e: '💸', t: '가장 플렉스한 작품', b: d.flexP.name, s: `실값 ${won(d.flexP.won)} · ${d.flexP.balls}볼` },
-    d.thriftP && { e: '🪙', t: '가성비 최고 작품', b: d.thriftP.name, s: `실값 ${won(d.thriftP.won)}으로 완성 · ${d.thriftP.balls}볼` },
+    d.flexP && { e: '💸', t: '가장 플렉스한 작품', b: d.flexP.name, s: `실값 ${won(d.flexP.won)} · ${d.flexP.qty || d.flexP.balls + '볼'}` },
+    d.thriftP && { e: '🪙', t: '가성비 최고 작품', b: d.thriftP.name, s: `실값 ${won(d.thriftP.won)}으로 완성 · ${d.thriftP.qty || d.thriftP.balls + '볼'}` },
   ].map((c, i) => c || { lock: true, e: '🔒', t: '아직 열리지 않은 리캡', b: '? ? ?', s: LOCK_LINES[i % LOCK_LINES.length] });
 }
 async function viewRecap(arg) {
@@ -1739,7 +1803,7 @@ async function viewProject(id) {
   const photos = await Promise.all(p.photos.map(async ph => `<div class="phw"><img data-id="${ph.id}" src="${await fileURL(ph.id)}" alt=""><button class="fin ${ph.final ? 'on' : ''}" data-fin="${ph.id}" aria-label="${ph.final ? '완성 사진에서 빼기' : '완성 사진으로 고르기'}">★</button></div>`));
   const yUses = p.yarnUses.map(u => ({ u, y: yarns.find(y => y.id === u.yarnId) })).filter(x => x.y);
   const nUses = p.needleIds.map(nid => needles.find(n => n.id === nid)).filter(Boolean);
-  const yarnTxt = [...yUses.map(({ u, y }) => yarnLabel(y) + (u.balls ? ` · ${u.balls}볼 사용` : '')), p.yarn].filter(Boolean).join('\n');
+  const yarnTxt = [...yUses.map(({ u, y }) => yarnLabel(y) + (u.balls ? ` · ${u.balls}${yU(y)} 사용` : '')), p.yarn].filter(Boolean).join('\n');
   const needleTxt = [...nUses.map(needleLabel), p.needle].filter(Boolean).join('\n');
   const info = [['상태', p.status], ['기간', `${dotDate(p.startDate)} ~ ${p.endDate ? dotDate(p.endDate) : '진행 중'}`], ['실', yarnTxt], ['바늘', needleTxt], ['도안', p.patternName || p.patterns.map(x => x.name).join(', ')], ['작가', p.designer], ['게이지', p.gauge], ['메모', p.memo]]
     .filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
@@ -1872,7 +1936,7 @@ async function viewProject(id) {
   $('#mkNote').onclick = () => createNote(p);
   $('#lnY').onclick = async () => {
     if (!yarns.length) return toast('재고 탭에서 실을 먼저 등록해 주세요');
-    const r = await pickSheet('사용한 실', yarns.map(y => ({ id: y.id, t: yarnLabel(y) })), Object.fromEntries(p.yarnUses.map(u => [u.yarnId, u.balls ?? ''])), '볼');
+    const r = await pickSheet('사용한 실', yarns.map(y => ({ id: y.id, t: yarnLabel(y), u: yU(y) })), Object.fromEntries(p.yarnUses.map(u => [u.yarnId, u.balls ?? ''])), '볼');
     if (r) { p.yarnUses = Object.entries(r).map(([yarnId, balls]) => ({ yarnId, balls })); await saveP(p); rerender(); }
   };
   $('#lnN').onclick = async () => {
@@ -1965,7 +2029,7 @@ function needlePick(needles, ids) {
 }
 function pickSheet(title, items, sel, unit) {
   return new Promise(res => {
-    openSheet(`<h3>${esc(title)}</h3>${items.map(it => `<label class="chk"><input type="checkbox" data-id="${it.id}" ${it.id in sel ? 'checked' : ''}><span>${esc(it.t)}</span>${unit ? `<input class="q" data-q="${it.id}" inputmode="decimal" placeholder="사용 ${unit}" value="${esc(sel[it.id] ?? '')}">` : ''}</label>`).join('')}
+    openSheet(`<h3>${esc(title)}</h3>${items.map(it => `<label class="chk"><input type="checkbox" data-id="${it.id}" ${it.id in sel ? 'checked' : ''}><span>${esc(it.t)}</span>${unit ? `<input class="q" data-q="${it.id}" inputmode="decimal" placeholder="사용 ${it.u || unit}" value="${esc(sel[it.id] ?? '')}">` : ''}</label>`).join('')}
       <div class="sbtns"><span style="flex:1"></span><button class="btn ghost" id="pc0">취소</button><button class="btn" id="pc1">저장</button></div>`, () => res(null));
     $$('#sheet input.q').forEach(q => q.oninput = () => { if (q.value) $(`#sheet input[data-id="${q.dataset.q}"]`).checked = true; });
     $('#pc0').onclick = () => { closeSheet(); res(null); };
@@ -2685,7 +2749,7 @@ async function createNote(p) {
 async function buildSnap(p) {
   const [ss, yarns, needles] = await Promise.all([DB.all('sessions'), DB.all('yarns'), DB.all('needles')]);
   const totals = dayTotals(ss.filter(s => s.projectId === p.id), [p]);
-  const yarnLine = [...p.yarnUses.map(u => { const y = yarns.find(x => x.id === u.yarnId); return y ? [y.name, y.color, u.balls ? `${u.balls}볼` : ''].filter(Boolean).join(' ') : ''; }), p.yarn].filter(Boolean).join(' · ');
+  const yarnLine = [...p.yarnUses.map(u => { const y = yarns.find(x => x.id === u.yarnId); return y ? [y.name, y.color, u.balls ? `${u.balls}${yU(y)}` : ''].filter(Boolean).join(' ') : ''; }), p.yarn].filter(Boolean).join(' · ');
   const needleLine = noteNeedleLine(p.needleIds, needles, p.needle);
   return {
     name: p.name, status: p.status, startDate: p.startDate, endDate: p.endDate, totalMs: projTotal(p, ss),
@@ -2904,29 +2968,33 @@ async function viewSearch() {
 }
 
 /* ================= 실·바늘 재고 ================= */
+// 실 단위: 볼 또는 콘 (예전에 적은 실은 모두 볼)
+const yU = y => y && y.unit === 'cone' ? '콘' : '볼';
+const qtyStr = (b, c) => [b ? `${Math.round(b * 10) / 10}볼` : '', c ? `${Math.round(c * 10) / 10}콘` : ''].filter(Boolean).join(' · ') || '0볼';
 async function viewStash(tab) {
   setHeader('재고');
   const seg = `<div class="seg"><a href="#/stash/yarn" class="${tab === 'yarn' ? 'on' : ''}">🧶 실</a><a href="#/stash/needle" class="${tab === 'needle' ? 'on' : ''}"><span style="display:inline-block;width:22px;height:22px;vertical-align:-5px">${needleIcon('대바늘').replace('width="34" height="34"', 'width="22" height="22"')}</span> 바늘</a></div>`;
   if (tab === 'needle') return viewNeedles(seg);
   const ys = (await DB.all('yarns')).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
-  const total = ys.reduce((s, y) => s + (+y.balls || 0), 0);
+  const totB = ys.filter(y => yU(y) === '볼').reduce((s, y) => s + (+y.balls || 0), 0), totC = ys.filter(y => yU(y) === '콘').reduce((s, y) => s + (+y.balls || 0), 0);
   const rows = await Promise.all(ys.map(async y => {
     const u = await fileURL(y.photo);
     return `<div class="card item" data-id="${y.id}"><div class="th ${u ? 'has' : ''}" ${u ? `data-yph="${y.id}"` : ''} style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : '🧶'}</div>
       <div class="mid"><div class="t">${esc(y.name || '이름 없음')}</div>
-      <div class="muted small">${esc([y.color, y.weight, y.fiber].filter(Boolean).join(' · '))}${y.grams || y.meters ? ` · 1볼 ${[y.grams ? esc(y.grams) + 'g' : '', y.meters ? esc(y.meters) + 'm' : ''].filter(Boolean).join(' ')}` : ''}</div>
+      <div class="muted small">${esc([y.color, y.weight, y.fiber].filter(Boolean).join(' · '))}${y.grams || y.meters ? ` · 1${yU(y)} ${[y.grams ? esc(y.grams) + 'g' : '', y.meters ? esc(y.meters) + 'm' : ''].filter(Boolean).join(' ')}` : ''}</div>
       ${y.price || y.shop ? `<div class="muted small">${[y.price ? won(y.price) : '', y.shop ? esc(y.shop) : ''].filter(Boolean).join(' · ')}</div>` : ''}
       ${y.place ? `<div class="muted small">📍 ${esc(y.place)}</div>` : ''}</div>
-      <div class="qty"><button data-q="-1" aria-label="한 볼 빼기">−</button><b>${+y.balls || 0}</b><button data-q="1" aria-label="한 볼 더하기">＋</button></div></div>`;
+      <div class="qty"><button data-q="-1" aria-label="하나 빼기">−</button><b>${+y.balls || 0}<small>${yU(y)}</small></b><button data-q="1" aria-label="하나 더하기">＋</button></div></div>`;
   }));
-  app.innerHTML = seg + `<p class="muted small" style="margin:0 4px 10px">실 ${ys.length}종 · 총 ${Math.round(total * 10) / 10}볼</p>` +
+  app.innerHTML = seg + `<p class="muted small" style="margin:0 4px 10px">실 ${ys.length}종 · 총 ${qtyStr(totB, totC)}</p>` +
     (rows.join('') || '<div class="empty"><b>🧺</b>가지고 있는 실을 기록해 보세요.</div>') + '<button class="fab" id="add">＋ 실 추가</button>';
   const fields = [
     { k: 'name', label: '실 이름 (브랜드·제품)' }, { k: 'color', label: '색상 · 색번호' },
     { k: 'weight', label: '굵기', placeholder: '예: 중세, DK, 4ply' }, { k: 'fiber', label: '소재', placeholder: '예: 메리노 울 100%' },
-    { k: 'balls', label: '보유량 (볼)', type: 'number' }, { k: 'grams', label: '1볼 무게 (g)', type: 'number' },
-    { k: 'meters', label: '1볼 길이 (m)', type: 'number' },
-    { k: 'price', label: '1볼 금액 (원)', type: 'number' }, { k: 'shop', label: '구매처', placeholder: '예: 앵콜스, 동네 뜨개방' },
+    { k: 'unit', label: '단위', type: 'seg', def: 'ball', options: [{ v: 'ball', t: '볼' }, { v: 'cone', t: '콘' }] },
+    { k: 'balls', label: '보유량 ({u})', type: 'number' }, { k: 'grams', label: '1{u} 무게 (g)', type: 'number' },
+    { k: 'meters', label: '1{u} 길이 (m)', type: 'number' },
+    { k: 'price', label: '1{u} 금액 (원)', type: 'number' }, { k: 'shop', label: '구매처', placeholder: '예: 앵콜스, 동네 뜨개방' },
     { k: 'place', label: '보관 위치', placeholder: '예: 거실 수납함 2칸' }, { k: 'memo', label: '메모', type: 'textarea' },
     { k: 'photoFile', label: '사진', type: 'file', accept: 'image/*' }];
   const editYarn = async y => {
@@ -3519,7 +3587,9 @@ async function loadUserFont(file) {
   await migrate();
   await seedNeedles();
   try { await ensureRecaps(); } catch (e) { console.error(e); }
-  if (!await DB.get('meta', 'welcome')) setTimeout(showWelcome, 400);
+  const isNew = !await DB.get('meta', 'welcome');
+  if (isNew) setTimeout(showWelcome, 400);
+  try { await checkUpdateNote(isNew); } catch (e) { console.error(e); }
   await applyUserFont();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
