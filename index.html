@@ -211,6 +211,23 @@ dl.info dt{color:var(--muted)}dl.info dd{margin:0;white-space:pre-wrap;word-brea
 .seg a.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .seg.fseg{margin:6px 0 0}
 .item{display:flex;align-items:center;gap:12px}
+.yc .yrow{display:flex;align-items:center;gap:12px}.yc .mid{flex:1;min-width:0}.yc .t{font-size:18px}
+.yc .th{width:52px;height:52px;font-size:24px;background-color:var(--chip)}.yc .th.has{cursor:zoom-in}
+.yleft{text-align:right;flex:none}.yleft small{display:block;font-size:12px;color:var(--muted)}.yleft b{display:block;font-size:22px;font-weight:normal;color:var(--accent,#534AB7);line-height:1.15}
+.balls{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:10px 0 4px}.balls svg{width:22px;height:22px}.balls span{font-size:13px;color:var(--muted);margin-left:3px}
+.ybar{height:9px;border-radius:5px;background:#EEEDFE;margin:10px 0 4px;overflow:hidden}.ybar i{display:block;height:100%;background:#7F77DD}
+.yuses{margin-top:8px;padding-top:8px;border-top:1px dashed #E3DFF8;font-size:14px;line-height:1.7}
+.yuses .st{font-size:12px;border-radius:999px;padding:1px 8px;background:#EEEDFE;color:#3C3489;white-space:nowrap}.yuses .st.fin{background:#E1F5EE;color:#085041}
+.yover{font-size:13px;color:#A32D2D;margin-top:4px}
+.yc .qty{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:8px}.yc .qty .muted{margin-right:2px}
+.yc.done{background:rgba(255,255,255,.55);border:1.5px dashed #D6CDEA}.yc.done .t,.yc.done .mid{color:var(--muted)}.yc.done .th{opacity:.55}
+.donep{flex:none;font-size:13px;border-radius:999px;padding:3px 10px;background:#F1EFE8;color:#5F5E5A}
+.yuse{background:#fff;border-radius:16px;padding:11px 12px;margin-bottom:8px;border:.5px solid #E3DFF8}
+.yuse .yuh{display:flex;align-items:center;gap:8px}.yuse .yuh input{width:24px;height:24px;flex:none;-webkit-appearance:auto;appearance:auto;accent-color:var(--accent)}
+.yuse .yub{display:none;align-items:center;gap:8px;margin-top:9px}.yuse.on .yub{display:flex}
+.yuse .yub input.q{flex:1;min-width:0}.yuse .cv{font-size:13px;color:var(--muted);white-space:nowrap}
+.yuse .yuhint{display:none;margin-top:6px;font-size:12.5px}.yuse.on .yuhint{display:block}
+.seg.umseg{margin:0;padding:2px;border-radius:10px;flex:none}.seg.umseg a{padding:5px 12px;font-size:14px;border-radius:8px}
 .item .th{width:52px;height:52px;font-size:24px;background-color:var(--chip)}
 .item .mid{flex:1}
 .item .t{font-size:18px}
@@ -575,7 +592,7 @@ mark{background:#ffe08a;color:inherit;border-radius:4px;padding:0 2px}
 <script>
 try { if (localStorage.getItem('knitpub-basefont') === 'jua') document.documentElement.style.setProperty('--font', `'Jua', -apple-system, "Apple SD Gothic Neo", sans-serif`); } catch (e) {}
 'use strict';
-const VERSION = '1.1.3';
+const VERSION = '1.1.4';
 const MAKER = '@wool_bong';
 const CONTACT = ''; // 연락받을 주소를 적으면 앱 정보에 보여요 (예: 메일 주소나 구글 폼 링크). 비워 두면 안 보여요.
 const NOTICE = `<ul class="nlist2">
@@ -1104,13 +1121,12 @@ function showWelcome() {
 /* ================= 업데이트 소식 (새 기능이 생긴 업데이트 뒤 처음 열 때 한 번만) ================= */
 // 아이콘: Tabler Icons (MIT License, Copyright (c) 2020-2026 Paweł Kuna) — https://tabler.io/icons
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-const UPD_ICON = {"box": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5\"/><path d=\"M12 12l8 -4.5\"/><path d=\"M12 12l0 9\"/><path d=\"M12 12l-8 -4.5\"/></svg>", "calc": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -14\"/><path d=\"M8 8a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1l0 -1\"/><path d=\"M8 14l0 .01\"/><path d=\"M12 14l0 .01\"/><path d=\"M16 14l0 .01\"/><path d=\"M8 17l0 .01\"/><path d=\"M12 17l0 .01\"/><path d=\"M16 17l0 .01\"/></svg>", "scale": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 20l10 0\"/><path d=\"M6 6l6 -1l6 1\"/><path d=\"M12 3l0 17\"/><path d=\"M9 12l-3 -6l-3 6a3 3 0 0 0 6 0\"/><path d=\"M21 12l-3 -6l-3 6a3 3 0 0 0 6 0\"/></svg>", "tag": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3\"/></svg>", "lock": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6\"/><path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0\"/><path d=\"M8 11v-4a4 4 0 1 1 8 0v4\"/></svg>", "coin": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1\"/><path d=\"M12 7v10\"/></svg>", "target": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0\"/><path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/></svg>", "pin": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4\"/><path d=\"M9 15l-4.5 4.5\"/><path d=\"M14.5 4l5.5 5.5\"/></svg>", "photo": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 8h.01\"/><path d=\"M12.5 21h-6.5a3 3 0 0 1 -3 -3v-12a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v6.5\"/><path d=\"M3 16l5 -5c.928 -.893 2.072 -.893 3 0l4 4\"/><path d=\"M14 14l1 -1c.653 -.629 1.413 -.815 2.13 -.559\"/><path d=\"M19 16v6\"/><path d=\"M22 19l-3 3l-3 -3\"/></svg>"};
+const UPD_ICON = {"box": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5\"/><path d=\"M12 12l8 -4.5\"/><path d=\"M12 12l0 9\"/><path d=\"M12 12l-8 -4.5\"/></svg>", "calc": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -14\"/><path d=\"M8 8a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1l0 -1\"/><path d=\"M8 14l0 .01\"/><path d=\"M12 14l0 .01\"/><path d=\"M16 14l0 .01\"/><path d=\"M8 17l0 .01\"/><path d=\"M12 17l0 .01\"/><path d=\"M16 17l0 .01\"/></svg>", "scale": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 20l10 0\"/><path d=\"M6 6l6 -1l6 1\"/><path d=\"M12 3l0 17\"/><path d=\"M9 12l-3 -6l-3 6a3 3 0 0 0 6 0\"/><path d=\"M21 12l-3 -6l-3 6a3 3 0 0 0 6 0\"/></svg>", "tag": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3\"/></svg>", "lock": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6\"/><path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0\"/><path d=\"M8 11v-4a4 4 0 1 1 8 0v4\"/></svg>", "coin": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1\"/><path d=\"M12 7v10\"/></svg>", "target": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0\"/><path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/></svg>", "pin": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4\"/><path d=\"M9 15l-4.5 4.5\"/><path d=\"M14.5 4l5.5 5.5\"/></svg>", "photo": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 8h.01\"/><path d=\"M12.5 21h-6.5a3 3 0 0 1 -3 -3v-12a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v6.5\"/><path d=\"M3 16l5 -5c.928 -.893 2.072 -.893 3 0l4 4\"/><path d=\"M14 14l1 -1c.653 -.629 1.413 -.815 2.13 -.559\"/><path d=\"M19 16v6\"/><path d=\"M22 19l-3 3l-3 -3\"/></svg>", "half": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M12 3v18\"/></svg>", "weight": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0\"/><path d=\"M6.835 9h10.33a1 1 0 0 1 .984 .821l1.637 9a1 1 0 0 1 -.984 1.179h-13.604a1 1 0 0 1 -.984 -1.179l1.637 -9a1 1 0 0 1 .984 -.821\"/></svg>"};
 // 소식을 띄우고 싶은 업데이트에서만 id를 바꿔요. (작은 수정에서는 그대로 두면 안 떠요)
 const UPDATE_NOTE = {
-  id: 'n1',
-  now: [['box', '실 재고에 콘 단위', '볼과 콘 중에 골라서 적어요'], ['calc', '리캡 새 카드, 하루 최다 단수', '하루에 가장 많이 뜬 단수를 보여 줘요'], ['scale', '완성작에 쓴 실, 길이와 무게', '몇 광수인지, 귤 몇 개 무게인지 알려 줘요']],
-  before: [['tag', '내 닉네임', '리포트·리캡 이미지에 by 닉네임이 들어가요'], ['lock', '리캡 12칸과 숨겨진 리캡', '아직 못 연 칸은 비밀로 잠겨 있어요'], ['coin', '플렉스 작품과 가성비 작품', '작품마다 쓴 실값을 계산해요'],
-    ['target', '하루 목표를 채운 날', '목표를 채운 날이 며칠인지 세어 줘요'], ['pin', '할 일 빠른 선택', '늘림·줄임·마지막 단을 한 번에 골라요'], ['photo', '사진 용량 줄이기', '백업 탭 저장 공간 정리에서 예전 사진도 줄여요']],
+  id: 'n2',
+  now: [['half', '남은 실이 보여요', '프로젝트에 쓴 만큼 빼서 볼 모양으로 보여 줘요'], ['weight', '사용한 실을 g으로도', '저울에 단 무게로 적으면 볼로 바꿔 줘요']],
+  before: [['box', '실 재고에 콘 단위', '볼과 콘 중에 골라서 적어요'], ['calc', '리캡 새 카드, 하루 최다 단수', '하루에 가장 많이 뜬 단수를 보여 줘요'], ['scale', '완성작에 쓴 실, 길이와 무게', '몇 광수인지, 귤 몇 개 무게인지 알려 줘요']],
 };
 async function checkUpdateNote(isNew) {
   const seen = await DB.get('meta', 'updnote');
@@ -1823,7 +1839,7 @@ async function viewProject(id) {
   const photos = await Promise.all(p.photos.map(async ph => `<div class="phw"><img data-id="${ph.id}" src="${await fileURL(ph.id)}" alt=""><button class="fin ${ph.final ? 'on' : ''}" data-fin="${ph.id}" aria-label="${ph.final ? '완성 사진에서 빼기' : '완성 사진으로 고르기'}">★</button></div>`));
   const yUses = p.yarnUses.map(u => ({ u, y: yarns.find(y => y.id === u.yarnId) })).filter(x => x.y);
   const nUses = p.needleIds.map(nid => needles.find(n => n.id === nid)).filter(Boolean);
-  const yarnTxt = [...yUses.map(({ u, y }) => yarnLabel(y) + (u.balls ? ` · ${u.balls}${yU(y)} 사용` : '')), p.yarn].filter(Boolean).join('\n');
+  const yarnTxt = [...yUses.map(({ u, y }) => yarnLabel(y) + (useB(u, y) ? ` · ${useLabel(u, y)} 사용` : '')), p.yarn].filter(Boolean).join('\n');
   const needleTxt = [...nUses.map(needleLabel), p.needle].filter(Boolean).join('\n');
   const info = [['상태', p.status], ['기간', `${dotDate(p.startDate)} ~ ${p.endDate ? dotDate(p.endDate) : '진행 중'}`], ['실', yarnTxt], ['바늘', needleTxt], ['도안', p.patternName || p.patterns.map(x => x.name).join(', ')], ['작가', p.designer], ['게이지', p.gauge], ['메모', p.memo]]
     .filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
@@ -1956,8 +1972,8 @@ async function viewProject(id) {
   $('#mkNote').onclick = () => createNote(p);
   $('#lnY').onclick = async () => {
     if (!yarns.length) return toast('재고 탭에서 실을 먼저 등록해 주세요');
-    const r = await pickSheet('사용한 실', yarns.map(y => ({ id: y.id, t: yarnLabel(y), u: yU(y) })), Object.fromEntries(p.yarnUses.map(u => [u.yarnId, u.balls ?? ''])), '볼');
-    if (r) { p.yarnUses = Object.entries(r).map(([yarnId, balls]) => ({ yarnId, balls })); await saveP(p); rerender(); }
+    const r = await yarnUseSheet(yarns, p.yarnUses);
+    if (r) { p.yarnUses = r; await saveP(p); rerender(); }
   };
   $('#lnN').onclick = async () => {
     if (!needles.length) return toast('재고 탭에서 바늘을 먼저 등록해 주세요');
@@ -2045,6 +2061,48 @@ function needlePick(needles, ids) {
     $('#np0').onclick = () => { closeSheet(); res(null); };
     $('#np1').onclick = () => { closeSheet(); res([...sel]); };
     draw();
+  });
+}
+// 사용한 실: 실마다 볼(콘) 또는 g으로 적어요 (1볼 무게가 있는 실만 g 가능)
+function yarnUseSheet(yarns, uses) {
+  return new Promise(res => {
+    const cur = Object.fromEntries((uses || []).map(u => [u.yarnId, u]));
+    const row = y => {
+      const u = cur[y.id], byG = !!u && u.g != null && u.g !== '' && +y.grams > 0, hasG = +y.grams > 0, U = yU(y);
+      return `<div class="yuse ${u ? 'on' : ''}" data-y="${y.id}" data-m="${byG ? 'g' : 'b'}"><label class="yuh"><input type="checkbox" ${u ? 'checked' : ''}><span>${esc(yarnLabel(y))}</span></label>
+        <div class="yub">${hasG ? `<div class="seg umseg"><a href="javascript:void 0" data-mm="b" class="${byG ? '' : 'on'}">${U}</a><a href="javascript:void 0" data-mm="g" class="${byG ? 'on' : ''}">g</a></div>` : ''}<input class="q" inputmode="decimal" placeholder="사용 ${byG ? 'g' : U}" value="${esc(byG ? u.g : (u ? u.balls ?? '' : ''))}"><span class="cv"></span></div>
+        ${hasG ? '' : `<small class="muted yuhint">1${U} 무게를 적으면 g으로도 적을 수 있어요</small>`}</div>`;
+    };
+    openSheet(`<h3>사용한 실</h3>${yarns.map(row).join('')}<div class="sbtns"><span style="flex:1"></span><button class="btn ghost" id="pc0">취소</button><button class="btn" id="pc1">저장</button></div>`, () => res(null));
+    const upd = el => {
+      const y = yarns.find(x => x.id === el.dataset.y), q = $('input.q', el), v = parseFloat(q.value), g = el.dataset.m === 'g';
+      q.placeholder = `사용 ${g ? 'g' : yU(y)}`;
+      $('.cv', el).textContent = !isFinite(v) ? '' : g ? `= ${r1(v / y.grams)}${yU(y)}` : +y.grams > 0 ? `= 약 ${Math.round(v * y.grams).toLocaleString('ko-KR')}g` : '';
+    };
+    $$('#sheet .yuse').forEach(el => {
+      const cb = $('input[type=checkbox]', el), q = $('input.q', el);
+      cb.onchange = () => el.classList.toggle('on', cb.checked);
+      q.oninput = () => upd(el);
+      $$('[data-mm]', el).forEach(a => a.onclick = e => {
+        e.preventDefault(); if (el.dataset.m === a.dataset.mm) return;
+        const y = yarns.find(x => x.id === el.dataset.y), v = parseFloat(q.value);
+        // 단위를 바꾸면 적어 둔 숫자도 바꿔 줘요
+        if (isFinite(v)) q.value = a.dataset.mm === 'g' ? Math.round(v * y.grams) : r1(v / y.grams);
+        el.dataset.m = a.dataset.mm; $$('[data-mm]', el).forEach(x => x.classList.toggle('on', x === a)); upd(el);
+      });
+      upd(el);
+    });
+    $('#pc0').onclick = () => { closeSheet(); res(null); };
+    $('#pc1').onclick = () => {
+      const out = [];
+      $$('#sheet .yuse').forEach(el => {
+        if (!$('input[type=checkbox]', el).checked) return;
+        const y = yarns.find(x => x.id === el.dataset.y), v = parseFloat($('input.q', el).value);
+        if (el.dataset.m === 'g' && isFinite(v) && +y.grams > 0) out.push({ yarnId: y.id, g: v, balls: Math.round(v / y.grams * 100) / 100 });
+        else out.push({ yarnId: y.id, balls: isFinite(v) ? v : '' });
+      });
+      closeSheet(); res(out);
+    };
   });
 }
 function pickSheet(title, items, sel, unit) {
@@ -2769,7 +2827,7 @@ async function createNote(p) {
 async function buildSnap(p) {
   const [ss, yarns, needles] = await Promise.all([DB.all('sessions'), DB.all('yarns'), DB.all('needles')]);
   const totals = dayTotals(ss.filter(s => s.projectId === p.id), [p]);
-  const yarnLine = [...p.yarnUses.map(u => { const y = yarns.find(x => x.id === u.yarnId); return y ? [y.name, y.color, u.balls ? `${u.balls}${yU(y)}` : ''].filter(Boolean).join(' ') : ''; }), p.yarn].filter(Boolean).join(' · ');
+  const yarnLine = [...p.yarnUses.map(u => { const y = yarns.find(x => x.id === u.yarnId); return y ? [y.name, y.color, useB(u, y) ? useLabel(u, y) : ''].filter(Boolean).join(' ') : ''; }), p.yarn].filter(Boolean).join(' · ');
   const needleLine = noteNeedleLine(p.needleIds, needles, p.needle);
   return {
     name: p.name, status: p.status, startDate: p.startDate, endDate: p.endDate, totalMs: projTotal(p, ss),
@@ -2990,29 +3048,61 @@ async function viewSearch() {
 /* ================= 실·바늘 재고 ================= */
 // 실 단위: 볼 또는 콘 (예전에 적은 실은 모두 볼)
 const yU = y => y && y.unit === 'cone' ? '콘' : '볼';
+const r1 = x => Math.round(x * 10) / 10;
+// 프로젝트에 적은 사용량을 볼(콘) 수로: g으로 적었으면 1볼 무게로 나눠요
+const useB = (u, y) => u.g != null && u.g !== '' && +y.grams > 0 ? u.g / y.grams : (+u.balls || 0);
+const useLabel = (u, y) => u.g != null && u.g !== '' ? `${Number(u.g).toLocaleString('ko-KR')}g (${r1(useB(u, y))}${yU(y)})` : `${r1(+u.balls || 0)}${yU(y)}`;
+// 남은 양을 볼 아이콘으로 (채운 볼 = 남은 실, 일부만 찬 볼 = 조금 남은 볼, 점선 볼 = 쓴 실)
+let ballSeq = 0;
+function ballIcons(owned, left) {
+  const n = Math.ceil(owned - 1e-9); let h = '';
+  for (let i = 0; i < n; i++) {
+    const f = Math.max(0, Math.min(1, left - i)), id = 'bc' + (++ballSeq);
+    h += f >= 1 ? '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5" fill="#7F77DD" stroke="#534AB7" stroke-width="1.2"/></svg>'
+      : f <= 0 ? '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5" fill="#fff" stroke="#CECBF6" stroke-width="1.2" stroke-dasharray="2.5 2"/></svg>'
+      : `<svg viewBox="0 0 22 22"><clipPath id="${id}"><rect x="0" y="0" width="${(1.5 + 19 * f).toFixed(1)}" height="22"/></clipPath><circle cx="11" cy="11" r="9.5" fill="#fff"/><circle cx="11" cy="11" r="9.5" fill="#7F77DD" clip-path="url(#${id})"/><circle cx="11" cy="11" r="9.5" fill="none" stroke="#534AB7" stroke-width="1.2"/></svg>`;
+  }
+  return h;
+}
 const qtyStr = (b, c) => [b ? `${Math.round(b * 10) / 10}볼` : '', c ? `${Math.round(c * 10) / 10}콘` : ''].filter(Boolean).join(' · ') || '0볼';
 async function viewStash(tab) {
   setHeader('재고');
   const seg = `<div class="seg"><a href="#/stash/yarn" class="${tab === 'yarn' ? 'on' : ''}">🧶 실</a><a href="#/stash/needle" class="${tab === 'needle' ? 'on' : ''}"><span style="display:inline-block;width:22px;height:22px;vertical-align:-5px">${needleIcon('대바늘').replace('width="34" height="34"', 'width="22" height="22"')}</span> 바늘</a></div>`;
   if (tab === 'needle') return viewNeedles(seg);
-  const ys = (await DB.all('yarns')).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
-  const totB = ys.filter(y => yU(y) === '볼').reduce((s, y) => s + (+y.balls || 0), 0), totC = ys.filter(y => yU(y) === '콘').reduce((s, y) => s + (+y.balls || 0), 0);
-  const rows = await Promise.all(ys.map(async y => {
-    const u = await fileURL(y.photo);
-    return `<div class="card item" data-id="${y.id}"><div class="th ${u ? 'has' : ''}" ${u ? `data-yph="${y.id}"` : ''} style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : '🧶'}</div>
+  const [ysAll, psAll] = await Promise.all([DB.all('yarns'), DB.all('projects')]);
+  // 실마다 어느 프로젝트에 얼마나 썼는지 모아서 남은 양을 계산해요 (재고 숫자는 처음 가진 양 그대로)
+  const usesOf = {};
+  for (const p of psAll) for (const u of p.yarnUses || []) (usesOf[u.yarnId] = usesOf[u.yarnId] || []).push({ p, u });
+  const info = y => {
+    const list = (usesOf[y.id] || []).filter(x => useB(x.u, y) > 0), owned = +y.balls || 0;
+    const used = list.reduce((s, x) => s + useB(x.u, y), 0), left = Math.max(0, owned - used);
+    return { list, owned, used, left, over: used - owned > 1e-9 ? used - owned : 0, done: owned > 0 && used > 0 && left <= 1e-9 };
+  };
+  const ys = ysAll.map(y => ({ y, ...info(y) })).sort((a, b) => a.done - b.done || (a.y.name || '').localeCompare(b.y.name || '', 'ko'));
+  const sum = (k, unit) => ys.filter(x => yU(x.y) === unit).reduce((s, x) => s + x[k], 0);
+  const rows = await Promise.all(ys.map(async ({ y, list, owned, left, over, done }) => {
+    const u = await fileURL(y.photo), U = yU(y);
+    const vis = owned > 0 && owned <= 10 ? `<div class="balls">${ballIcons(owned, left)}<span>${r1(owned)}${U} 중</span></div>`
+      : owned > 10 ? `<div class="ybar"><i style="width:${Math.round(left / owned * 100)}%"></i></div><div class="muted small">${r1(owned)}${U} 중</div>` : '';
+    const uses = list.length ? `<div class="yuses">${list.map(({ p, u: us }) => `<div>${esc(p.name)} · ${useLabel(us, y)} <span class="st ${p.status === '완성' ? 'fin' : ''}">${esc(p.status === '완성' ? '완성' : p.status || '진행중')}</span></div>`).join('')}</div>`
+      : owned > 0 ? '<div class="yuses muted">아직 쓴 작품이 없어요</div>' : '';
+    return `<div class="card yc ${done ? 'done' : ''}" data-id="${y.id}"><div class="yrow"><div class="th ${u ? 'has' : ''}" ${u ? `data-yph="${y.id}"` : ''} style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : '🧶'}</div>
       <div class="mid"><div class="t">${esc(y.name || '이름 없음')}</div>
-      <div class="muted small">${esc([y.color, y.weight, y.fiber].filter(Boolean).join(' · '))}${y.grams || y.meters ? ` · 1${yU(y)} ${[y.grams ? esc(y.grams) + 'g' : '', y.meters ? esc(y.meters) + 'm' : ''].filter(Boolean).join(' ')}` : ''}</div>
+      <div class="muted small">${esc([y.color, y.weight, y.fiber].filter(Boolean).join(' · '))}${y.grams || y.meters ? ` · 1${U} ${[y.grams ? esc(y.grams) + 'g' : '', y.meters ? esc(y.meters) + 'm' : ''].filter(Boolean).join(' ')}` : ''}</div>
       ${y.price || y.shop ? `<div class="muted small">${[y.price ? won(y.price) : '', y.shop ? esc(y.shop) : ''].filter(Boolean).join(' · ')}</div>` : ''}
       ${y.place ? `<div class="muted small">📍 ${esc(y.place)}</div>` : ''}</div>
-      <div class="qty"><button data-q="-1" aria-label="하나 빼기">−</button><b>${+y.balls || 0}<small>${yU(y)}</small></b><button data-q="1" aria-label="하나 더하기">＋</button></div></div>`;
+      ${done ? '<span class="donep">다 썼어요</span>' : `<div class="yleft"><small>남은 양</small><b>${r1(left)}${U}</b>${+y.grams > 0 ? `<small>약 ${Math.round(left * y.grams).toLocaleString('ko-KR')}g</small>` : ''}</div>`}</div>
+      ${vis}${uses}${over ? `<div class="yover">가진 양보다 ${r1(over)}${U} 더 적혀 있어요</div>` : ''}
+      <div class="qty"><span class="muted small">처음 가진 양</span><button data-q="-1" aria-label="하나 빼기">−</button><b>${r1(owned)}</b><button data-q="1" aria-label="하나 더하기">＋</button></div></div>`;
   }));
-  app.innerHTML = seg + `<p class="muted small" style="margin:0 4px 10px">실 ${ys.length}종 · 총 ${qtyStr(totB, totC)}</p>` +
+  const tot = qtyStr(sum('owned', '볼'), sum('owned', '콘')), rem = qtyStr(sum('left', '볼'), sum('left', '콘'));
+  app.innerHTML = seg + `<p class="muted small" style="margin:0 4px 10px">실 ${ys.length}종 · 총 ${tot} 중 남은 ${rem}</p>` +
     (rows.join('') || '<div class="empty"><b>🧺</b>가지고 있는 실을 기록해 보세요.</div>') + '<button class="fab" id="add">＋ 실 추가</button>';
   const fields = [
     { k: 'name', label: '실 이름 (브랜드·제품)' }, { k: 'color', label: '색상 · 색번호' },
     { k: 'weight', label: '굵기', placeholder: '예: 중세, DK, 4ply' }, { k: 'fiber', label: '소재', placeholder: '예: 메리노 울 100%' },
     { k: 'unit', label: '단위', type: 'seg', def: 'ball', options: [{ v: 'ball', t: '볼' }, { v: 'cone', t: '콘' }] },
-    { k: 'balls', label: '보유량 ({u})', type: 'number' }, { k: 'grams', label: '1{u} 무게 (g)', type: 'number' },
+    { k: 'balls', label: '처음 가진 양 ({u})', type: 'number', hint: '프로젝트에 적은 사용량을 빼서 남은 양을 알아서 보여 줘요' }, { k: 'grams', label: '1{u} 무게 (g)', type: 'number' },
     { k: 'meters', label: '1{u} 길이 (m)', type: 'number' },
     { k: 'price', label: '1{u} 금액 (원)', type: 'number' }, { k: 'shop', label: '구매처', placeholder: '예: 앵콜스, 동네 뜨개방' },
     { k: 'place', label: '보관 위치', placeholder: '예: 거실 수납함 2칸' }, { k: 'memo', label: '메모', type: 'textarea' },
@@ -3025,23 +3115,26 @@ async function viewStash(tab) {
     const { photoFile, ...v } = r.values;
     Object.assign(y, v);
     if (photoFile) { const [sq] = await squarePhotos([photoFile]); if (sq) { await delFile(y.photo); y.photo = await saveFile(sq); } }
-    await DB.put('yarns', y); rerender();
+    await DB.put('yarns', y);
+    // g으로 적은 사용량은 1볼 무게가 바뀌면 볼 수를 다시 맞춰요
+    if (+y.grams > 0) for (const p of psAll) { let ch = false; for (const u of p.yarnUses || []) if (u.yarnId === y.id && u.g != null && u.g !== '') { u.balls = Math.round(u.g / y.grams * 100) / 100; ch = true; } if (ch) await DB.put('projects', p); }
+    rerender();
   };
   $('#add').onclick = () => editYarn(null);
   $$('[data-yph]').forEach(th => th.onclick = async e => {
     e.stopPropagation();
-    const y = ys.find(x => x.id === th.dataset.yph);
+    const y = ysAll.find(x => x.id === th.dataset.yph);
     const a = await viewImage(await fileURL(y.photo), [{ k: 'edit', t: '✏️ 실 정보 편집' }, { k: 'del', t: '🗑 사진 삭제', red: true }]);
     if (a === 'edit') editYarn(y);
     else if (a === 'del' && confirm('이 실의 사진을 삭제할까요?')) { await delFile(y.photo); delete y.photo; await DB.put('yarns', y); toast('사진을 삭제했어요'); rerender(); }
   });
-  $$('.item').forEach(el => {
-    const y = ys.find(x => x.id === el.dataset.id);
+  $$('.yc').forEach(el => {
+    const y = ysAll.find(x => x.id === el.dataset.id);
     el.onclick = () => editYarn(y);
     $$('[data-q]', el).forEach(b => b.onclick = async e => {
       e.stopPropagation();
-      y.balls = Math.max(0, (+y.balls || 0) + Number(b.dataset.q));
-      $('b', el).textContent = y.balls; await DB.put('yarns', y);
+      y.balls = Math.max(0, r1((+y.balls || 0) + Number(b.dataset.q)));
+      await DB.put('yarns', y); rerender();
     });
   });
 }

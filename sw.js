@@ -1,6 +1,6 @@
 // 뜨개노트 서비스 워커: 앱 파일을 폰에 저장해 두고 인터넷 없이도 열리게 해요.
 // 앱을 업데이트할 때는 아래 버전 숫자를 올려 주세요. (공개용은 knit-pub-, 개인용은 knit-notes- 로 이름을 나눠서 서로 지우지 않아요)
-const CACHE = 'knit-pub-v1.1.3';
+const CACHE = 'knit-pub-v1.1.4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './NanumDaSiSiJagHae.ttf', './pdfjs.min.js', './pdfjs.worker.min.js', './jua.woff2', './gowun-batang.woff2'];
 
 self.addEventListener('install', e => {
